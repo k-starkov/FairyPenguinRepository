@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account Page</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+
+  <body class="createAccountPage">
+    <div class="settingsBar">
+      <div class="topHeader">
+        <button type="button" id="settingsButton">
+            <img src="assets/settings-icon.jpg" alt="settings icon">
+        </button>
+      </div>
+    </div>
+
+    <div class="createAccountForm">
+        <div class="title">
+            <h1 id="websiteTitle">Fairy Penguin</h1>
+            <p id="website">Social Network</p>
+        </div>
+
+        <h2 id="formTitle">Create Account</h2>
+        <p id="statement">Join Fairy Penguin and connect with friends.</p>
+        <form class="accountForm">
+            <div class="row">
+                <div class="formGroup">
+                    <label for="firstName" id="firstNameLabel">First Name</label>
+                    <input required id="firstName" type="text" placeholder="Enter your first name">
+                </div>
+                <div class="formGroup">
+                    <label for="lastName" id="lastNameLabel">Last Name</label>
+                    <input required id="lastName" type="text" placeholder="Enter your last name">
+                </div>
+            </div>
+            
+            <div class="column">
+                <div class="formGroup">
+                    <label for="email" id="emailLabel">Email</label>
+                    <input required id="email" type="email" placeholder="Enter your email">
+                </div>
+                <div class="formGroup">
+                    <label for="password" id="passwordLabel">Password</label>
+                    <input required id="password" type="password" placeholder="Enter your password">
+                </div>
+                <p>Password must be at least 8 characters and include a capital letter, a number, and a special character.</p>
+                <div class="formGroup">
+                    <label for="confirmPassword" id="confirmPasswordLabel">Confirm Password</label>
+                    <input required id="confirmPassword" type="password" placeholder="Confirm your password">
+                </div>
+                <button type="submit" id="createAccountButton">Create Account</button>
+            </div>
+
+            <hr>
+            <div class="link">
+                <p>Already have an account?</p>
+                <a href="login.html">Log In</a>
+            </div>
+        </form>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>

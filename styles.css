@@ -1,0 +1,21 @@
+#settingsButton img {
+    width: 2em;
+    height: auto;
+}
+
+.formGroup {
+    display: flex;
+    flex-direction: column;
+}
+
+.row {
+    display: flex;
+    flex-direction: row;
+    gap: 1em;
+}
+
+.column {
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+}
