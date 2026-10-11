@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home Page</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+
+  <body>
+    <div class="settingsBar">
+            <button type="button" id="settingsButton">
+                <img src="assets/settings-icon.jpg" alt="settings icon">
+            </button>
+            <div class="searchContainer">
+                <input type="text" placeholder="John Doe" id="searchUsersBar">
+                <button type="button" id="searchButton">Search</button>
+            </div>
+            <button type="button" id="exitButton">
+                <img src="assets/exit-removebg-preview.png" alt="exit icon">
+            </button>
+    </div>
+    <div class="homePage">
+        <div class="userProfile column">
+            <img src="" alt="user profile">
+            <h4 id="loggedInUserName">User Name</h4>
+            <div class="userBio">
+                <p>Bio</p>
+                <p id="loggedInUserBio">lorem ipsum dolor sit amet consectetur adipiscing elit et ullamco ut dolore harum commodo exercitation soluta incididunt non molestias</p>
+            </div>
+        </div>
+
+        <div class="newsFeed column">
+            <article class="newsPost">
+                <header class="postHeader row">
+                    <img src="" alt="post author image">
+                    <h4 id="postAuthorName">Author Name</h4>
+                </header>
+
+                <div class="postContent">
+                    <figure>
+                        <img src="" alt="post image" id="postImage">
+                        <figcaption id="postCaption">Caption</figcaption>
+                    </figure>
+                </div>
+
+                <footer class="postInteractions">
+                    <button type="button" id="likeButton">Like</button>
+                    <button type="button" id="commentButton">Comment</button>
+                </footer>
+            </article>
+            <button type="button" id="createPostButton">Create Post</button>
+        </div>
+
+        <div class="friendsList">
+            <h3 id="friendsTitle">Friends List</h3>
+            <ul id="friendsList">
+                <li>Friend 1</li>
+                <li>Friend 2</li>
+                <li>Friend 3</li>
+            </ul>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
