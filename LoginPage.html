@@ -16,20 +16,11 @@
         body {
             margin: 0;
             font-family: Arial, sans-serif;
-            background-color: #f2f2f2;
-            color: #111b24;
+            background-color: white;
+        
         }
 
-        /* Green top bar */
-        .top-bar {
-            height: 76px;
-            background-color: #b6dba4;
-            border: 2px solid #222;
-            display: flex;
-            align-items: center;
-            padding: 20px;
-        }
-
+      
         .settings {
             background-color: white;
             border: none;
@@ -41,7 +32,7 @@
         .login-card {
             max-width: 740px;
             margin: 40px auto;
-            background-color: #fafafa;
+            background-color: white;
             border: 2px solid #222;
             border-radius: 6px;
             overflow: hidden;
@@ -49,7 +40,7 @@
 
         /* Fairy Penguin banner */
         .brand {
-            background-color: #cee7bf;
+            background-color: #ffffff;
             text-align: center;
             padding: 30px 15px;
         }
@@ -60,7 +51,7 @@
         }
 
         .brand p {
-            color: #6b716b;
+            color: #ffffff;
             font-size: 18px;
             font-weight: bold;
             letter-spacing: 6px;
@@ -166,12 +157,7 @@
 
 <body>
 
-    <header class="top-bar">
-        <button class="settings"
-                type="button"
-                aria-label="Settings">
-            ⚙
-        </button>
+    
     </header>
 
     <main class="login-card">
@@ -227,16 +213,7 @@
 
     </main>
 
-    <script>
-        document.getElementById("login-form")
-            .addEventListener("submit", function(event) {
-                event.preventDefault();
-
-                document.getElementById("status")
-                    .textContent =
-                    "Login will work after connecting the backend.";
-            });
-    </script>
+    
 
 </body>
 </html>
