@@ -1,164 +1,14 @@
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <title>Fairy Penguin - Log In</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background-color: white;
-        
-        }
-
-      
-        .settings {
-            background-color: white;
-            border: none;
-            font-size: 35px;
-            cursor: pointer;
-        }
-
-        /* Login box */
-        .login-card {
-            max-width: 740px;
-            margin: 40px auto;
-            background-color: white;
-            border: 2px solid #222;
-            border-radius: 6px;
-            overflow: hidden;
-        }
-
-        /* Fairy Penguin banner */
-        .brand {
-            background-color: #ffffff;
-            text-align: center;
-            padding: 30px 15px;
-        }
-
-        .brand h1 {
-            font-size: 50px;
-            margin: 0;
-        }
-
-        .brand p {
-            color: #ffffff;
-            font-size: 18px;
-            font-weight: bold;
-            letter-spacing: 6px;
-        }
-
-        /* Form */
-        .form-area {
-            padding: 35px 50px;
-        }
-
-        h2 {
-            font-size: 42px;
-            margin: 0;
-        }
-
-        .welcome {
-            color: #81838d;
-            font-size: 21px;
-            margin-bottom: 30px;
-        }
-
-        label {
-            display: block;
-            font-size: 21px;
-            margin-bottom: 10px;
-        }
-
-        input {
-            width: 100%;
-            padding: 16px;
-            margin-bottom: 25px;
-            border: 2px solid #7b808a;
-            border-radius: 6px;
-            font-size: 20px;
-            background-color: white;
-        }
-
-        input::placeholder {
-            color: #999ca6;
-        }
-
-        /* Login button */
-        .login-button {
-            width: 100%;
-            padding: 17px;
-            background-color: #d4d4d6;
-            border: 2px solid #747b86;
-            border-radius: 6px;
-            font-size: 26px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-        .login-button:hover {
-            background-color: #c4c4c8;
-        }
-
-        /* Create account link */
-        .signup {
-            margin-top: 30px;
-            padding-top: 25px;
-            border-top: 2px solid #d4d5d9;
-            text-align: center;
-            font-size: 19px;
-            color: #555d68;
-        }
-
-        .signup a {
-            color: #007aff;
-            margin-left: 8px;
-        }
-
-        #status {
-            text-align: center;
-            color: #555d68;
-        }
-
-        /* Mobile screen */
-        @media (max-width: 600px) {
-            .login-card {
-                margin: 20px 12px;
-            }
-
-            .form-area {
-                padding: 25px;
-            }
-
-            .brand h1 {
-                font-size: 34px;
-            }
-
-            .brand p {
-                font-size: 13px;
-                letter-spacing: 3px;
-            }
-
-            h2 {
-                font-size: 32px;
-            }
-        }
-    </style>
 </head>
 
 <body>
-
-    
-    </header>
 
     <main class="login-card">
 
@@ -167,11 +17,13 @@
             <p>SOCIAL NETWORK</p>
         </div>
 
+<hr>
+
         <div class="form-area">
 
             <h2>Log In</h2>
 
-            <p class="welcome">
+            <p>
                 Welcome back! Please log in to continue.
             </p>
 
@@ -181,39 +33,39 @@
                 <input
                     type="email"
                     id="email"
+                    name="email"
                     placeholder="Enter your email"
                     required
                 >
+
+                <br><br>
 
                 <label for="password">Password</label>
                 <input
                     type="password"
                     id="password"
+                    name="password"
                     placeholder="Enter your password"
                     required
                 >
 
-                <button class="login-button"
-                        type="submit">
-                    Log In
-                </button>
+                <br><br>
+
+                <button type="submit">Log In</button>
 
             </form>
 
-            <p id="status" role="status"></p>
+            <br>
+<hr>
 
-            <div class="signup">
+            <p>
                 Don't have an account?
-                <a href="create-account.html">
-                    Create Account
-                </a>
-            </div>
+                <a href="create-account.html">Create Account</a>
+            </p>
 
         </div>
 
     </main>
-
-    
 
 </body>
 </html>
