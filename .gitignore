@@ -6,6 +6,7 @@ build/
 
 # Drogon auto-generated code that updates dynamically (Optional but safe)
 # If your team wants to generate models individually, ignore models/
+# Ignore generated C++ database models, but keep the model configuration
 models/*
 !models/model.json
 
