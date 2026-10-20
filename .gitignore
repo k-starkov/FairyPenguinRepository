@@ -1,0 +1,22 @@
+# Prerequisites / Build files
+[Bb]uild/
+[Dd]ebug/
+*.o
+*.a
+*.so
+*.obj
+
+# IDE and Environment files
+.vscode/
+.DS_Store
+*.code-workspace
+
+# Sensitive Data (CRITICAL for Backblaze/MySQL security)
+config.json
+*.env
+*.sql
+!schema.sql
+
+# Package Managers
+vcpkg_installed/
+.conan/
