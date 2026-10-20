@@ -1,13 +1,10 @@
 # Prerequisites / Build files
-build/
+[Bb]uild/
+[Dd]ebug/
 *.o
 *.a
 *.so
-
-# Drogon auto-generated code that updates dynamically (Optional but safe)
-# If your team wants to generate models individually, ignore models/
-models/*
-!models/model.json
+*.obj
 
 # IDE and Environment files
 .vscode/
@@ -17,3 +14,9 @@ models/*
 # Sensitive Data (CRITICAL for Backblaze/MySQL security)
 config.json
 *.env
+*.sql
+!schema.sql
+
+# Package Managers
+vcpkg_installed/
+.conan/
