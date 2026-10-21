@@ -1,24 +1,34 @@
-/***************ABSTRACT****************
-File:	 schema.sql
-Created: 10/18/2026
-By:	     Kristofer Starkov
-Purpose: This file is the intial MySQL
-	     database schema.
-	     This is to be used for your
-	     local environments.
-****************************************
+/************************************************************
+    ABSTRACT: schema.sql
+ 
+    DESCRIPTION:
 
-This schema contains 9 tables:
-user_profile:	data about individual users
-posts:		    data about posts
-post_media:	    data about media for posts
-friendships:	data about user relations
-messages:	    data about user to user messages
-message_media:	data about media for messages
-post_likes:	    data to store post 'like' engagement
-comments:	    data about comments on posts
-comment_likes:	data to store comment 'like' engagement
-****************************************/
+    This file is the intial MySQL database schema.
+    This is to be used for your local environments.
+
+    This schema contains 9 tables
+    user_profile:	data about individual users
+    posts:		    data about posts
+    post_media:	    data about media for posts
+    friendships:	data about user relations
+    messages:	    data about user to user messages
+    message_media:	data about media for messages
+    post_likes:	    data to store post 'like' engagement
+    comments:	    data about comments on posts
+    comment_likes:	data to store comment 'like' engagement
+
+*************************************************************
+
+REVISION HISTORY ABSTRACT
+
+PROGRAMMER: Kristofer Starkov
+18OCT2026:  Created initial schema.sql file
+
+PROGRAMMER: Kristofer Starkov
+21OCT2026:  Fixed typo, added a missing comma to friendships table.
+            Reformatted Abstract and Description sections.
+
+*************************************************************/
 
 CREATE DATABASE IF NOT EXISTS fairypenguindb;
 USE fairypenguindb;
@@ -79,7 +89,7 @@ CREATE TABLE `fairypenguindb`.`friendships` (
     CONSTRAINT `fk_friendships_lower` FOREIGN KEY (`userID_lower`) 
         REFERENCES `fairypenguindb`.`user_profile` (`userID`) ON DELETE CASCADE,
     CONSTRAINT `fk_friendships_higher` FOREIGN KEY (`userID_higher`) 
-        REFERENCES `fairypenguindb`.`user_profile` (`userID`) ON DELETE CASCADE
+        REFERENCES `fairypenguindb`.`user_profile` (`userID`) ON DELETE CASCADE,
     CONSTRAINT `chk_id_order` CHECK (`userID_lower` < `userID_higher`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
