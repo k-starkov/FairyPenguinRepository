@@ -1,22 +1,22 @@
 /***************ABSTRACT****************
 File:	 schema.sql
 Created: 10/18/2026
-By:	 Kristofer Starkov
+By:	     Kristofer Starkov
 Purpose: This file is the intial MySQL
-	 database schema.
-	 This is to be used for your
-	 local environments.
+	     database schema.
+	     This is to be used for your
+	     local environments.
 ****************************************
 
 This schema contains 9 tables:
 user_profile:	data about individual users
-posts:		data about posts
-post_media:	data about media for posts
+posts:		    data about posts
+post_media:	    data about media for posts
 friendships:	data about user relations
-messages:	data about user to user messages
+messages:	    data about user to user messages
 message_media:	data about media for messages
-post_likes:	data to store post 'like' engagement
-comments:	data about comments on posts
+post_likes:	    data to store post 'like' engagement
+comments:	    data about comments on posts
 comment_likes:	data to store comment 'like' engagement
 ****************************************/
 
@@ -28,7 +28,7 @@ USE fairypenguindb;
 CREATE TABLE `fairypenguindb`.`user_profile` (
   `userID` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `email_address` VARCHAR(255) NOT NULL,
-  `password_hash` VARCHAR(255) NOT NULL, -- Fixed: Password is now strictly required
+  `password_hash` VARCHAR(255) NOT NULL,
   `given_name` VARCHAR(100) NULL DEFAULT NULL,
   `surname` VARCHAR(100) NULL DEFAULT NULL,
   `registered_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -59,7 +59,6 @@ CREATE TABLE `fairypenguindb`.`posts` (
 CREATE TABLE `fairypenguindb`.`post_media` (
     `mediaID` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `postID` INT UNSIGNED NOT NULL,
-    -- Restructured as ENUM to restrict formats tightly
     `media_type` ENUM('image/png', 'image/jpeg', 'video/mp4') NOT NULL, 
     `mediaURL` VARCHAR(255) NOT NULL,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -105,7 +104,6 @@ CREATE TABLE `fairypenguindb`.`messages` (
 CREATE TABLE `fairypenguindb`.`message_media` (
     `mediaID` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `messageID` INT UNSIGNED NOT NULL,
-    -- Restructured as ENUM to restrict formats tightly
     `media_type` ENUM('image/png', 'image/jpeg', 'video/mp4') NOT NULL, 
     `mediaURL` VARCHAR(255) NOT NULL,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
