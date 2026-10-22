@@ -28,14 +28,17 @@ PROGRAMMER: Kristofer Starkov
 21OCT2026:  Fixed typo, added a missing comma to friendships table.
             Reformatted Abstract and Description sections.
 
+            Changed the name of the database from
+            fairypenguindb to vibenest_db.
+            
 *************************************************************/
 
-CREATE DATABASE IF NOT EXISTS fairypenguindb;
-USE fairypenguindb;
+CREATE DATABASE IF NOT EXISTS vibenest_db;
+USE vibenest_db;
 
 
 -- 1. Create user_profile Table
-CREATE TABLE `fairypenguindb`.`user_profile` (
+CREATE TABLE `vibenest_db`.`user_profile` (
   `userID` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `email_address` VARCHAR(255) NOT NULL,
   `password_hash` VARCHAR(255) NOT NULL,
@@ -51,7 +54,7 @@ CREATE TABLE `fairypenguindb`.`user_profile` (
 
 
 -- 2. Create posts Table
-CREATE TABLE `fairypenguindb`.`posts` (
+CREATE TABLE `vibenest_db`.`posts` (
   `postID` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `userID` INT UNSIGNED NOT NULL,
   `content` TEXT NULL DEFAULT NULL,
@@ -59,14 +62,14 @@ CREATE TABLE `fairypenguindb`.`posts` (
   PRIMARY KEY (`postID`),
   CONSTRAINT `fk_posts_user`
     FOREIGN KEY (`userID`)
-    REFERENCES `fairypenguindb`.`user_profile` (`userID`)
+    REFERENCES `vibenest_db`.`user_profile` (`userID`)
     ON DELETE CASCADE
     ON UPDATE NO ACTION
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 -- 3. Create post_media Table
-CREATE TABLE `fairypenguindb`.`post_media` (
+CREATE TABLE `vibenest_db`.`post_media` (
     `mediaID` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `postID` INT UNSIGNED NOT NULL,
     `media_type` ENUM('image/png', 'image/jpeg', 'video/mp4') NOT NULL, 
@@ -74,12 +77,12 @@ CREATE TABLE `fairypenguindb`.`post_media` (
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`mediaID`),
     CONSTRAINT `fk_post_media_post` FOREIGN KEY (`postID`) 
-        REFERENCES `fairypenguindb`.`posts` (`postID`) ON DELETE CASCADE
+        REFERENCES `vibenest_db`.`posts` (`postID`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 -- 4. Create friendships Table
-CREATE TABLE `fairypenguindb`.`friendships` (
+CREATE TABLE `vibenest_db`.`friendships` (
     `userID_lower` INT UNSIGNED NOT NULL,
     `userID_higher` INT UNSIGNED NOT NULL,
     `status` ENUM('pending', 'accepted', 'blocked') NOT NULL DEFAULT 'pending',
@@ -87,15 +90,15 @@ CREATE TABLE `fairypenguindb`.`friendships` (
     PRIMARY KEY (`userID_lower`, `userID_higher`),
     KEY `idx_higher_lower` (`userID_higher`, `userID_lower`),
     CONSTRAINT `fk_friendships_lower` FOREIGN KEY (`userID_lower`) 
-        REFERENCES `fairypenguindb`.`user_profile` (`userID`) ON DELETE CASCADE,
+        REFERENCES `vibenest_db`.`user_profile` (`userID`) ON DELETE CASCADE,
     CONSTRAINT `fk_friendships_higher` FOREIGN KEY (`userID_higher`) 
-        REFERENCES `fairypenguindb`.`user_profile` (`userID`) ON DELETE CASCADE,
+        REFERENCES `vibenest_db`.`user_profile` (`userID`) ON DELETE CASCADE,
     CONSTRAINT `chk_id_order` CHECK (`userID_lower` < `userID_higher`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 -- 5. Create messages Table
-CREATE TABLE `fairypenguindb`.`messages` (
+CREATE TABLE `vibenest_db`.`messages` (
     `messageID` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `senderID` INT UNSIGNED NOT NULL,
     `receiverID` INT UNSIGNED NOT NULL,
@@ -104,14 +107,14 @@ CREATE TABLE `fairypenguindb`.`messages` (
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`messageID`),
     CONSTRAINT `fk_messages_sender` FOREIGN KEY (`senderID`) 
-        REFERENCES `fairypenguindb`.`user_profile` (`userID`) ON DELETE CASCADE,
+        REFERENCES `vibenest_db`.`user_profile` (`userID`) ON DELETE CASCADE,
     CONSTRAINT `fk_messages_receiver` FOREIGN KEY (`receiverID`) 
-        REFERENCES `fairypenguindb`.`user_profile` (`userID`) ON DELETE CASCADE
+        REFERENCES `vibenest_db`.`user_profile` (`userID`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 -- 6. Create message_media Table
-CREATE TABLE `fairypenguindb`.`message_media` (
+CREATE TABLE `vibenest_db`.`message_media` (
     `mediaID` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `messageID` INT UNSIGNED NOT NULL,
     `media_type` ENUM('image/png', 'image/jpeg', 'video/mp4') NOT NULL, 
@@ -119,12 +122,12 @@ CREATE TABLE `fairypenguindb`.`message_media` (
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`mediaID`),
     CONSTRAINT `fk_message_media_message` FOREIGN KEY (`messageID`) 
-        REFERENCES `fairypenguindb`.`messages` (`messageID`) ON DELETE CASCADE
+        REFERENCES `vibenest_db`.`messages` (`messageID`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 -- 7. Create post_likes Table
-CREATE TABLE `fairypenguindb`.`post_likes` (
+CREATE TABLE `vibenest_db`.`post_likes` (
     `post_likeID` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `postID` INT UNSIGNED NOT NULL,
     `userID` INT UNSIGNED NOT NULL,
@@ -132,14 +135,14 @@ CREATE TABLE `fairypenguindb`.`post_likes` (
     PRIMARY KEY (`post_likeID`),
     UNIQUE INDEX `idx_unique_user_post_like` (`userID`, `postID`),
     CONSTRAINT `fk_post_likes_post` FOREIGN KEY (`postID`) 
-        REFERENCES `fairypenguindb`.`posts` (`postID`) ON DELETE CASCADE,
+        REFERENCES `vibenest_db`.`posts` (`postID`) ON DELETE CASCADE,
     CONSTRAINT `fk_post_likes_user` FOREIGN KEY (`userID`) 
-        REFERENCES `fairypenguindb`.`user_profile` (`userID`) ON DELETE CASCADE
+        REFERENCES `vibenest_db`.`user_profile` (`userID`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 -- 8. Create comments Table
-CREATE TABLE `fairypenguindb`.`comments` (
+CREATE TABLE `vibenest_db`.`comments` (
     `commentID` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `postID` INT UNSIGNED NOT NULL,
     `userID` INT UNSIGNED NOT NULL,
@@ -147,14 +150,14 @@ CREATE TABLE `fairypenguindb`.`comments` (
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`commentID`),
     CONSTRAINT `fk_comments_post` FOREIGN KEY (`postID`) 
-        REFERENCES `fairypenguindb`.`posts` (`postID`) ON DELETE CASCADE,
+        REFERENCES `vibenest_db`.`posts` (`postID`) ON DELETE CASCADE,
     CONSTRAINT `fk_comments_user` FOREIGN KEY (`userID`) 
-        REFERENCES `fairypenguindb`.`user_profile` (`userID`) ON DELETE CASCADE
+        REFERENCES `vibenest_db`.`user_profile` (`userID`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 -- 9. Create comment_likes Table
-CREATE TABLE `fairypenguindb`.`comment_likes` (
+CREATE TABLE `vibenest_db`.`comment_likes` (
     `comment_likeID` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `userID` INT UNSIGNED NOT NULL,
     `commentID` INT UNSIGNED NOT NULL,
@@ -162,7 +165,7 @@ CREATE TABLE `fairypenguindb`.`comment_likes` (
     PRIMARY KEY (`comment_likeID`),
     UNIQUE INDEX `idx_unique_user_comment_like` (`userID`, `commentID`),
     CONSTRAINT `fk_comment_likes_user` FOREIGN KEY (`userID`) 
-        REFERENCES `fairypenguindb`.`user_profile` (`userID`) ON DELETE CASCADE,
+        REFERENCES `vibenest_db`.`user_profile` (`userID`) ON DELETE CASCADE,
     CONSTRAINT `fk_comment_likes_comment` FOREIGN KEY (`commentID`) 
-        REFERENCES `fairypenguindb`.`comments` (`commentID`) ON DELETE CASCADE
+        REFERENCES `vibenest_db`.`comments` (`commentID`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
