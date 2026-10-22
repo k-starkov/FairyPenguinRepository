@@ -10,16 +10,16 @@ This README.md provides context on how to set up your development container.
 * Install the VS Code Extension: **`Dev Containers`** (published by Microsoft).
 
 **STEP 3: Clone the Repository**
-Clone the repository and open it in VS Code:
+* Clone the repository and open it in VS Code:
 
 ```bash
-git clone https://github.com
+git clone https://github.com/k-starkov/FairyPenguinRepository.git
 cd FairyPenguinRepository
 code .
 ```
     
 **STEP 4: Open in Container**
-As soon as the folder opens, VS Code will prompt you with a notification:
+* As soon as the folder opens, VS Code will prompt you with a notification:
 
 *"Folder contains a Dev Container configuration file. Reopen folder to develop in a container."*
 
@@ -27,7 +27,9 @@ As soon as the folder opens, VS Code will prompt you with a notification:
 2. VS Code will configure your development environment. 
 
 > [!NOTE]
-> If you miss the pop-up notification, press `Ctrl + Shift + P` (`Cmd + Shift + P` on Mac), type **Dev Containers: Reopen in Container**, and press **Enter**.
+> If you miss the pop-up notification,\
+> press `Ctrl + Shift + P` (`Cmd + Shift + P` on Mac).\
+> Type: **Dev Containers: Reopen in Container**, and press **Enter**.
 
 Once loaded, your terminal prompt should change to:
 ```bash
