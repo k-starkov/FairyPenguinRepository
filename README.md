@@ -4,7 +4,17 @@ This README.md provides context on how to set up your development container.
 * Install Docker Desktop for your operating system.
   * *Note: This may take a few minutes as the boost library is fairly large.*
 * Make sure that Docker Desktop is open and running on your machine.
-  * You don't have to do anything other than keep it open.
+  * You may have to enable WSL in your Docker Desktop settings.
+  * Go to settings,
+    * Scroll down to **Choose how to run Docker containers.**
+    * Make sure **WLS2** is selected.
+  * Go to **Resources** on the __Left__, side panel.
+    * Click **WSL Integration**,
+    * *Enable Integration with my default distro* and turn on **Ubuntu**.
+
+* Before moving on to the next step, make sure at the bottom left of the\
+  Docker Desktop window, it says **Engine running**
+  * You don't have to do anything else, other than keep it open.
 
 **STEP 2: Install VS Code Extension**
 * Install the VS Code Extension: **`Dev Containers`** (published by Microsoft).
@@ -31,19 +41,28 @@ code .
 > press `Ctrl + Shift + P` (`Cmd + Shift + P` on Mac).\
 > Type: **Dev Containers: Reopen in Container**, and press **Enter**.
 
+**This may take 5-10+ minutes depending on your internet connection.**
+* *You only have to do this for the initial container setup.*\
+* Boost Library is quite large;
+  * It took approximately 5 minutes on my Desktop over ethernet.\
+    and approximately 20-30 minutes on my Laptop over wifi.
+
 Once loaded, your terminal prompt should change to:
 ```bash
 vscode ➜ /workspace/backend (main) $ 
 ```
+\If it doesn't automatically load your Ubuntu terminal\
+press `Ctrl + Shift + ~` and it will open a new terminal
 
 ---
 
 **Testing the Crow "Hello World" SimpleApp**
 
-1. Run the following command to build the project:
+1. Run the following command from **/backend** to build the project:
    ```bash
    cmake -B build && cmake --build build
    ```
+   * Ignore the `CMP0167` warning
 2. After it successfully compiles the small Crow *"hello world"* app, execute the backend binary:
    ```bash
    ./build/VibeNestBackend
@@ -64,3 +83,8 @@ vscode ➜ /workspace/backend (main) $
    ```sql
    SHOW DATABASES;
    ```
+
+Congratulations, now you can work on the project.\
+Feel free to close out of VS Code, followed by Docker Desktop, freely.\
+In order to work in this container, ensure that you have\
+Docker Desktop open and running.
