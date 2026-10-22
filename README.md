@@ -1,60 +1,64 @@
-This README.md will give a bit more context as to how to set up your devevlopment container.
+This README.md provides context on how to set up your development container.
 
-STEP 1:
-    Install Docker Desktop for you OS
-        - This may take a few minutes (boost library is fairly large)
-        - Make sure that Docker Desktop is open and running on your desktop.
-            - You don't have to do anything other than keep it Open.
+**STEP 1: Install Docker Desktop**
+* Install Docker Desktop for your operating system.
+  * *Note: This may take a few minutes as the boost library is fairly large.*
+* Make sure that Docker Desktop is open and running on your machine.
+  * You don't have to do anything other than keep it open.
 
-STEP 2:
-    Install the VS Code Extension: `Dev Containers`
-        - It's from Microsoft.
+**STEP 2: Install VS Code Extension**
+* Install the VS Code Extension: **`Dev Containers`** (published by Microsoft).
 
-STEP 3:
-    Clone our repository from https://github.com/k-starkov/FairyPenguinRepository.git
-    bash commands:
-        ```git clone https://github.com/k-starkov/FairyPenguinRepository.git
-        cd FairyPenguinRepository
-        code .
-        ```
+**STEP 3: Clone the Repository**
+Clone the repository and open it in VS Code:
+
+```bash
+git clone https://github.com
+cd FairyPenguinRepository
+code .
+```
     
-STEP 4:
-    As soon as the folder opens, it will prompt you:
-    "Folder contains a Dev Container configuration file. Reopen folder to develop in a container."
+**STEP 4: Open in Container**
+As soon as the folder opens, VS Code will prompt you with a notification:
 
-    Click "Reopen in Container"
+*"Folder contains a Dev Container configuration file. Reopen folder to develop in a container."*
 
-    NOTE:
-        If you miss the pop-up,
-        you can just press: `Ctrl + Shift + P` (or `Cmd + Shift + P` on Mac)
-        and type **"Dev Containers: Reopen in Container"**, and press Enter.
+1. Click **"Reopen in Container"**.
+2. VS Code will configure your development environment. 
 
+> [!NOTE]
+> If you miss the pop-up notification, press `Ctrl + Shift + P` (`Cmd + Shift + P` on Mac), type **Dev Containers: Reopen in Container**, and press **Enter**.
 
-VS Code will set up your development environment to match our needs.
+Once loaded, your terminal prompt should change to:
+```bash
+vscode ➜ /workspace/backend (main) $ 
+```
 
+---
 
-You should see your terminal change to:
-    `vscode ➜ /workspace/backend (main) $ `
+**Testing the Crow "Hello World" SimpleApp**
 
+1. Run the following command to build the project:
+   ```bash
+   cmake -B build && cmake --build build
+   ```
+2. After it successfully compiles the small Crow *"hello world"* app, execute the backend binary:
+   ```bash
+   ./build/VibeNestBackend
+   ```
+3. Open your browser and navigate to: [http://localhost:18080](http://localhost:18080)
 
-<u>**TESTING THE CROW _"HELLO WORLD"_ SIMPLEAPP**</u>
-You can run this command to build the project:
-    `cmake -B build && cmake --build build`
+---
 
-After it successfully compiles the small Crow _"hello world"_ app
-You can run:
-    `./build/VibeNestBackend`
+**Testing MySQL**
 
-Open your browser, and pase this:
-`http://localhist:18080`
-
-
-<u>**TESTING MYSQL**</u>
-Enter in command line:
-    `mysql -h 127.0.0.1 -u root -p`
-
-You will be prompted with a password.
-The password is defined in the _**docker-compose.yml**_ file.
-
-To see the tables, type:
-    `SHOW DATABASES;`
+1. Log into the MySQL instance via the command line:
+   ```bash
+   mysql -h 127.0.0.1 -u root -p
+   ```
+2. Enter the password when prompted. 
+   * *Note: The password is explicitly defined inside your `docker-compose.yml` file.*
+3. To view the existing databases, run:
+   ```sql
+   SHOW DATABASES;
+   ```
