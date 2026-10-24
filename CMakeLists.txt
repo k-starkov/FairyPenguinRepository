@@ -1,3 +1,27 @@
+# *************************************************************
+#     ABSTRACT: CMakeLists.txt
+
+#     DESCRIPTION:
+
+#         Sets up the system architecture, build configuration
+
+# # *************************************************************
+#     RESPONSIBILITIES:
+#         This file builds the application and tells the compiler where to 
+#         find and include the dependencies and libraries.
+#         Components: CrowCPP Framework, MySQL Connector/C++, Multi-threaded Event Loop
+
+# # *************************************************************
+# REVISION HISTORY ABSTRACT
+
+# PROGRAMMER: Kristofer Starkov
+# 21OCT2026:  Researched and Authored the CMakeLists.txt file to
+#             establish the Crow, Boost, Ubuntu & MySQL build configuration.
+
+# PROGRAMMER: Kristofer Starkov
+# 24OCT2026:  Added an Abstract to this file.
+
+# # *************************************************************
 cmake_minimum_required(VERSION 3.14)
 project(VibeNestBackend)
 
