@@ -44,6 +44,9 @@ PROGRAMMER: Kristofer Starkov
 24OCT2026:  Created the CROW_ROUTE to register a user from the /api/register endpoint.
             This can be used as a template/layout for other endpoints.
             Created the CROW_ROUTE for a user to login, from the /api/login endpoint.
+
+25OCT2026:  Fixed/eliminated dangling pointers {con, res, stmt} in try-catch blocks.
+            Set pointers = nullptr;
             
 *************************************************************/
 
@@ -94,6 +97,8 @@ int main() {
 
             delete stmt;
             delete con;
+            stmt = nullptr;
+            con = nullptr;
 
             response["success"] = true;
             response["message"] = "User registered successfully.";
@@ -104,6 +109,8 @@ int main() {
         } catch (const sql::SQLException& e) {
             if (stmt) delete stmt;
             if (con) delete con;
+            stmt = nullptr;
+            con = nullptr;
 
             response["success"] = false;
             response["message"] = "Error saving profile details.";
@@ -144,6 +151,9 @@ int main() {
             delete result;
             delete stmt;
             delete con;
+            result = nullptr;
+            stmt = nullptr;
+            con = nullptr;
 
             auto res = crow::response(200, response);
             return res;
@@ -151,6 +161,9 @@ int main() {
             if (result) delete result;
             if (stmt) delete stmt;
             if (con) delete con;
+            result = nullptr;
+            stmt = nullptr;
+            con = nullptr;
 
             response["success"] = false;
             return crow::response(500, response);
