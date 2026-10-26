@@ -16,6 +16,10 @@
         crow::App<crow::CORSHandler>    - Defines the app as having middleware for handling CORS compliance.
 
         cors = app.get_middleware<>()   - Defines the global CORS settings.
+
+        CROW_ROUTE(/login)        - Renders the static LoginPage.html
+
+        CROW_ROUTE(/register)     - Renders the static createAccount.html
         
         CROW_ROUTE(/api/register) - Defines a route for handling user registration requests. It listens for POST
                                     requests at the specified endpoint. Extracts user profile details from the
@@ -45,8 +49,11 @@ PROGRAMMER: Kristofer Starkov
             This can be used as a template/layout for other endpoints.
             Created the CROW_ROUTE for a user to login, from the /api/login endpoint.
 
+PROGRAMMER: Kristofer Starkov            
 25OCT2026:  Fixed/eliminated dangling pointers {con, res, stmt} in try-catch blocks.
-            Set pointers = nullptr;
+            Set pointers = nullptr.
+            Set mustache global_base folder to ../frontend
+            Added page render/serve html files. Serve the LoginPage & createAccount files.
             
 *************************************************************/
 
@@ -68,6 +75,19 @@ sql::Connection* connectDB(){
 int main() {
     crow::App<crow::CORSHandler> app;
 
+    crow::mustache::set_global_base("../frontend");
+
+    CROW_ROUTE(app, "/")([](){
+        auto page = crow::mustache::load("LoginPage.html");
+        return page.render();
+    });
+
+    CROW_ROUTE(app, "/register")([](){
+        auto page = crow::mustache::load("createAccount.html");
+        return page.render();
+    });
+
+    //We might not need these CORS global settings, because we are serving the html files direct. ~ kris 10/25/26
     std::string const ALLOWED_ORIGIN = "http://127.0.0.1:3000";
     auto& cors = app.get_middleware<crow::CORSHandler>();
     cors.global()
