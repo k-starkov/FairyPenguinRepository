@@ -24,7 +24,7 @@ form.onsubmit = async function(event) {
 
         if (result.success) {
             alert("Login successful!");
-             window.location.href = "homepage.html";
+             window.location.href = "homePage.html";
         } else {
             alert(result.message || "Invalid email or password");
         }
