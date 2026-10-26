@@ -77,11 +77,7 @@ int main() {
 
     crow::mustache::set_global_base("../frontend");
 
-<<<<<<< HEAD
-    CROW_ROUTE(app, "/Login")([](){
-=======
     CROW_ROUTE(app, "/")([](){
->>>>>>> 977e72f (Updated landing page to login.html)
         auto page = crow::mustache::load("LoginPage.html");
         return page.render();
     });
@@ -91,11 +87,7 @@ int main() {
         return page.render();
     });
 
-<<<<<<< HEAD
-    //might not need these cors global settings, because we are serving the html files direct. ~ kris
-=======
     //We might not need these CORS global settings, because we are serving the html files direct. ~ kris 10/25/26
->>>>>>> 977e72f (Updated landing page to login.html)
     std::string const ALLOWED_ORIGIN = "http://127.0.0.1:3000";
     auto& cors = app.get_middleware<crow::CORSHandler>();
     cors.global()
