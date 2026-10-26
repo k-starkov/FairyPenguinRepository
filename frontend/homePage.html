@@ -51,7 +51,7 @@
             </article>
             <button type="button" id="createPostButton">Create Post</button>
         </div>
-
+        <a href="MessageSystem.html">Open Messages</a>
         <div class="friendsList">
             <h3 id="friendsTitle">Friends List</h3>
             <ul id="friendsList">
@@ -61,6 +61,11 @@
             </ul>
         </div>
     </div>
+    <script>
+    document.getElementById("exitButton").onclick = function() {
+        window.location.href = "LoginPage.html";
+    };
+</script>
 
     <script src="script.js"></script>
   </body>
