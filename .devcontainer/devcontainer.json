@@ -1,0 +1,46 @@
+/************************************************************
+    ABSTRACT: .devcontainer/devcontainer.json
+ 
+    DESCRIPTION:
+
+        This is a Docker development container, which sets up an isolated
+        local development environment for the development team.
+
+*************************************************************
+    RESPONSIBILITIES:
+        This file tells VSCode to pull Ubuntu
+        install your dependencies, 
+        install C++ extensions, 
+        and open the workspace.json
+
+**************************************************************
+REVISION HISTORY ABSTRACT
+
+PROGRAMMER: Kristofer Starkov
+21OCT2026:  Researched and Authored the .devcontainer/devcontainer.json file to
+            establish the Crow Ubuntu & MySQL development environment.
+
+PROGRAMMER: Kristofer Starkov
+24OCT2026:  Added an Abstract
+            
+*************************************************************/
+{
+  "name": "Crow Ubuntu & MySQL Environment",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspace",
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y build-essential cmake libboost-all-dev libmysqlcppconn-dev libmysqlclient-dev git mysql-client",
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "cmake.sourceDirectory": "${workspaceFolder}/backend"
+      },
+      "extensions": [
+        "ms-vscode.cpptools",
+        "ms-vscode.cmake-tools"
+      ]
+    }
+  },
+  "forwardPorts": [18080],
+  "remoteUser": "vscode"
+}

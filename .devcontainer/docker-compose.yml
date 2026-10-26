@@ -1,0 +1,46 @@
+# ************************************************************
+#     ABSTRACT: docker-compose.yml
+
+#     DESCRIPTION:
+
+#         Creates a multi-container local workspace. It pairs
+#         an isolated Ubuntu app container with a persistent MySQL 8.0
+#         database backend named 'vibenest_db'
+
+# *************************************************************
+#     RESPONSIBILITIES:
+#         This file shares the network stack with DB.
+
+# **************************************************************
+# REVISION HISTORY ABSTRACT
+
+# PROGRAMMER: Kristofer Starkov
+# 21OCT2026:  Researched and Authored the .devcontainer/docker-compose.yml file to
+#             establish the Ubuntu & MySQL development environment.
+
+# PROGRAMMER: Kristofer Starkov
+# 24OCT2026:  Added an Abstract to this file.
+
+# **************************************************************
+
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/base:ubuntu
+    volumes:
+      - ..:/workspace:cached
+    command: sleep infinity
+    network_mode: service:db
+
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    ports:
+      - "3307:3306"   # Map host port 3307 to container port 3306
+    environment:
+      MYSQL_ROOT_PASSWORD: password123
+      MYSQL_DATABASE: vibenest_db
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+volumes:
+  mysql-data:
