@@ -34,20 +34,20 @@ PROGRAMMER: Mary Kemner
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Home Page</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="/static/styles.css">
   </head>
 
   <body>
     <div class="settingsBar">
             <button type="button" id="settingsButton">
-                <img src="FairyPenguinRepository/assets/settings-icon.jpg" alt="settings icon">
+                <img src="/assets/settings-icon.jpg" alt="settings icon">
             </button>
             <div class="searchContainer">
                 <input type="text" placeholder="John Doe" id="searchUsersBar">
                 <button type="button" id="searchButton">Search</button>
             </div>
             <button type="button" id="exitButton">
-                <img src="FairyPenguinRepository/assets/exit-removebg-preview.png" alt="exit icon">
+                <img src="/assets/exit-removebg-preview.png" alt="exit icon">
             </button>
     </div>
     <div class="homePage">
@@ -81,7 +81,7 @@ PROGRAMMER: Mary Kemner
             </article>
             <button type="button" id="createPostButton">Create Post</button>
         </div>
-
+        <a href="MessageSystem.html">Open Messages</a>
         <div class="friendsList">
             <h3 id="friendsTitle">Friends List</h3>
             <ul id="friendsList">
@@ -91,6 +91,11 @@ PROGRAMMER: Mary Kemner
             </ul>
         </div>
     </div>
+    <script>
+    document.getElementById("exitButton").onclick = function() {
+        window.location.href = "LoginPage.html";
+    };
+</script>
 
     <script src="script.js"></script>
   </body>

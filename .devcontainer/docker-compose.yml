@@ -26,13 +26,16 @@
 services:
   app:
     image: mcr.microsoft.com/devcontainers/base:ubuntu
+    platform: linux/amd64
     volumes:
       - ..:/workspace:cached
     command: sleep infinity
-    network_mode: service:db
+    depends_on:
+      - db
 
   db:
     image: mysql:8.0
+    platform: linux/amd64
     restart: unless-stopped
     ports:
       - "3307:3306"   # Map host port 3307 to container port 3306

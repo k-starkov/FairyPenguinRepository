@@ -22,6 +22,9 @@ PROGRAMMER: Kristofer Starkov
 
 PROGRAMMER: Kristofer Starkov
 24OCT2026:  Added an Abstract
+
+PROGRAMMER: Kristofer Starkov
+26OCT2026:  Refactored the cmake.sourceDirectory path to root directory.
             
 *************************************************************/
 {
@@ -33,7 +36,7 @@ PROGRAMMER: Kristofer Starkov
   "customizations": {
     "vscode": {
       "settings": {
-        "cmake.sourceDirectory": "${workspaceFolder}/backend"
+        "cmake.sourceDirectory": "${workspaceFolder}"
       },
       "extensions": [
         "ms-vscode.cpptools",

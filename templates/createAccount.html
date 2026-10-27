@@ -39,13 +39,13 @@ PROGRAMMER: Mary Kemner
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create Account Page</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="/static/styles.css">
   </head>
 
   <body class="createAccountPage">
     <div class="settingsBar">
         <button type="button" id="settingsButton">
-            <img src="FairyPenguinRepository/assets/settings-icon.jpg" alt="settings icon">
+            <img src="/assets/settings-icon.jpg" alt="settings icon">
         </button>
     </div>
 
@@ -57,7 +57,7 @@ PROGRAMMER: Mary Kemner
 
         <h2 id="formTitle">Create Account</h2>
         <p id="statement">Join Fairy Penguin and connect with friends.</p>
-        <form class="accountForm">
+        <form class="accountForm" id="signup-form">
             <div class="row">
                 <div class="formGroup">
                     <label for="firstName" id="firstNameLabel">First Name</label>
@@ -89,11 +89,11 @@ PROGRAMMER: Mary Kemner
             <hr>
             <div class="link">
                 <p>Already have an account?</p>
-                <a href="LoginPage.html">Log In</a>
+                <a href="/">Log In</a>
             </div>
         </form>
     </div>
 
-    <script src="script.js"></script>
+    <script src="/static/createAccount.js"></script>
   </body>
 </html>
