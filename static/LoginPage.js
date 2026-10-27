@@ -12,7 +12,7 @@ form.onsubmit = async function(event) {
     };
 
     try {
-        let response = await fetch("http://127.0.0.1:18080/api/login", {
+        let response = await fetch("/api/login", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"

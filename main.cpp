@@ -54,7 +54,22 @@ PROGRAMMER: Kristofer Starkov
             Set pointers = nullptr.
             Set mustache global_base folder to ../frontend
             Added page render/serve html files. Serve the LoginPage & createAccount files.
-            
+
+PROGRAMMER: Kristofer Starkov
+27OCT2026:  Refactored directory layout to include /templates and /static.
+            Crowcpp looks for specific folders by default. Updated a few paths in main.cpp.
+            *NOTE:  Reminder that I changed the paths in
+                    {createAccount.html, LoginPage.html, createAccount.js, LoginPage.js}.
+            -Built and tested code:
+            -Status 200 OK upon LoginPage render.
+            -Status 200 OK upon createAccount render.
+            -CreateAccount information was successfully stored in vibenest_db
+            -Status 200 OK upon 'submit'
+            -Login successful with same input credentials.
+            -Attempted duplicate registration with same input.
+            -Status 400 Bad Request "Error saving profile details".
+                -database found matching details
+
 *************************************************************/
 
 #include <crow.h>
@@ -69,13 +84,12 @@ PROGRAMMER: Kristofer Starkov
 
 sql::Connection* connectDB(){
     sql::mysql::MySQL_Driver* driver = sql::mysql::get_mysql_driver_instance();
-    return driver->connect("tcp://127.0.0.1:3306", "root", "password123");
+    return driver->connect("tcp://db:3306", "root", "password123");
 }
 
 int main() {
     crow::App<crow::CORSHandler> app;
-
-    crow::mustache::set_global_base("../frontend");
+    crow::mustache::set_global_base("templates");
 
     CROW_ROUTE(app, "/")([](){
         auto page = crow::mustache::load("LoginPage.html");
