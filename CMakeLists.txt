@@ -48,7 +48,10 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(MYSQL_CLIENT REQUIRED mysqlclient)
 
 # Build executable
-add_executable(${PROJECT_NAME} main.cpp)
+add_executable(${PROJECT_NAME}
+    main.cpp
+    Database.cpp
+)
 
 # link these libraries to the executable
 target_include_directories(${PROJECT_NAME} PRIVATE ${MYSQL_CLIENT_INCLUDE_DIRS})
