@@ -12,15 +12,10 @@
                             - Use:  "tcp://db:3306"          for Docker environment.
                             - Use:  "tcp://127.0.0.1:3306"   for AWS environment.
 
-        connection      - A unique_ptr to safely hold our database connection.
-                          Safely deletes/manages memory when it goes out of scope.
-
         Database()      - Constructor for initializing and establishing a connection
                           to our MySQL database.
 
-        getConnection() - Getter to open up a connection, where you can perform operations
-                          on our database. The connection is automatically closed when it
-                          goes out of scope (due to unique_ptr).
+        getConnection() - Getter to open up a connection to our database. Defined in Database.cpp.
 
 **************************************************************
 REVISION HISTORY ABSTRACT
@@ -28,11 +23,17 @@ REVISION HISTORY ABSTRACT
 PROGRAMMER: Kristofer Starkov
 30OCT2026:  Created initial Database.hpp file
 
+PROGRAMMER: Kristofer Starkov
+2NOV2026:   Moved the constructor to public:, and set it to default
+            Added the headers to this file, as they are needed for the unique_ptr and MySQL connection.
+
 *************************************************************/
 
 #pragma once
+#include <mysql_driver.h>
+#include <mysql_connection.h>
+#include <cppconn/exception.h>
 #include <memory>
-
 
 class Database {
     private:
@@ -42,9 +43,7 @@ class Database {
     static constexpr const char* DB_PASSWORD = "password123";
     static constexpr const char* DB_NAME = "vibenest_db";
 
-    std::unique_ptr<sql::Connection> connection;
-
     public:
-    Database();
-    sql::Connection* getConnection() const;
+    Database() = default;
+    std::unique_ptr<sql::Connection> getConnection() const;
 };
