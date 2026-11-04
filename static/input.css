@@ -1,0 +1,23 @@
+/*********************************************************************
+    ABSTRACT: input.css
+
+    DESCRIPTION:
+
+        This file contains the input styles for the web pages and
+        imports the necessary TailwindCSS directives.
+
+**********************************************************************
+
+    RESPONSIBILITIES:
+        Visual styling of web pages when using TailwindCSS.
+
+**********************************************************************
+REVISION HISTORY ABSTRACT
+
+PROGRAMMER: Mary Kemner
+04NOV2026:  Authored the input.css file to imput all dependencies
+            and directives for TailwindCSS.
+
+*********************************************************************/
+
+@import "tailwindcss" source("../templates");
