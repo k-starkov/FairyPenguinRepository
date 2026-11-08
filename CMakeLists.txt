@@ -21,6 +21,9 @@
 # PROGRAMMER: Kristofer Starkov
 # 24OCT2026:  Added an Abstract to this file.
 
+# PROGRAMMER: Kristofer Starkov
+# 8NOV2026:   Updated the add_executable() to include the new paths and class files.
+
 # # *************************************************************
 cmake_minimum_required(VERSION 3.14)
 project(VibeNestBackend)
@@ -50,11 +53,17 @@ pkg_check_modules(MYSQL_CLIENT REQUIRED mysqlclient)
 # Build executable
 add_executable(${PROJECT_NAME}
     main.cpp
-    Database.cpp
+    database/Database.cpp
+    models/User.cpp
+    routes/UserRoutes.cpp
 )
 
+# expose the header paths for compilation
+target_include_directories(${PROJECT_NAME} PRIVATE 
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${MYSQL_CLIENT_INCLUDE_DIRS}
+)
 # link these libraries to the executable
-target_include_directories(${PROJECT_NAME} PRIVATE ${MYSQL_CLIENT_INCLUDE_DIRS})
 target_link_libraries(${PROJECT_NAME}
     Crow::Crow
     Boost::boost
