@@ -60,10 +60,8 @@ class Post {
         // constructors
         Post();
 
-        // for post creation
         Post(unsigned int userID, std::string content);
 
-        // for retrieving from the database
         Post(unsigned int postID, unsigned int userID,
             std::string content, std::string created_at);
 
