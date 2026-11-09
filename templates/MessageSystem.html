@@ -1,3 +1,4 @@
+
 <!--------------------------------------------------------------------
     ABSTRACT: MessageSystem.html
 
@@ -6,29 +7,39 @@
         This file contains the bare structure for the messaging system page.
 
 ----------------------------------------------------------------------
-
     RESPONSIBILITIES:
         Sets up the layout and structure of the messaging page.
         Users can send messages/data to their friends.
-        Contains list of friends on the left and the actual messages
-        on the right.
+        Contains a list of friends on the left and messages on the right.
 
 ----------------------------------------------------------------------
 REVISION HISTORY ABSTRACT
 
 PROGRAMMER: Rishi Kathram
-13OCT2026:  Authored the MessageSystem.html file to create the
-            structure/format of the messaging page.
-            Updated placeholder text in message input field.
+13OCT2026: Authored the MessageSystem.html file.
+           Updated placeholder text in message input field.
 
 PROGRAMMER: Mary Kemner
-26OCT2026:  Added an Abstract to this file.
+26OCT2026: Added an Abstract to this file.
+
+PROGRAMMER: Rishi Kathram
+08NOV2026: Connected the messaging page to MessageSystem.js
+           for sending and receiving WebSocket messages.
+           Fixed the Back to Homepage link.
+           Added friend selection buttons and a dynamic chat heading.
+           Updated the friends list to load real friends from MySQL.
+           Removed example chat messages.
+
+09NOV2026: Added chat history and Delete Chat for Me button.
 
 ---------------------------------------------------------------------->
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
+    <meta charset="UTF-8">
+
     <title>Fairy Penguin Messages</title>
 
     <style>
@@ -39,7 +50,7 @@ PROGRAMMER: Mary Kemner
         .friends {
             width: 30%;
             padding: 20px;
-	    border-right: 1px solid black;
+            border-right: 1px solid black;
         }
 
         .chat {
@@ -52,7 +63,9 @@ PROGRAMMER: Mary Kemner
 <body>
 
     <h1>Fairy Penguin</h1>
-    <a href="homepage.html">Back to Homepage</a>
+
+    <a href="/homePage.html">Back to Homepage</a>
+
     <h2>Messaging System</h2>
 
     <hr>
@@ -60,45 +73,50 @@ PROGRAMMER: Mary Kemner
     <div class="container">
 
         <div class="friends">
+
             <h3>All Chats</h3>
 
-            <button>Kristov</button>
-            <br><br>
+            <div id="friendsList">
+                <p>Loading friends...</p>
+            </div>
 
-            <button>Patrik</button>
-            <br><br>
-
-            <button>Andrew</button>
-            <br><br>
-
-            <button>Mary</button>
-	    <br><br>
-	    <button>Rishi</button>
         </div>
 
         <div class="chat">
-            <h3>Kristov</h3>
 
-	<hr>
+            <h3 id="selectedFriend">Select a friend</h3>
+
+            <button
+                id="deleteChatButton"
+                onclick="deleteChat()"
+                hidden
+            >
+                Delete Chat for Me
+            </button>
+
+            <hr>
 
             <h3>Inbox</h3>
 
-            <p>Kristov: Hello! Do you remember me?</p>
-
-            <p>You: Hi! Yeah, how are you doing? It's been a long time since we last met.</p>
-
-            <p>Kristov: I've been doing great! How was your vacation?</p>
+            <div id="inbox"></div>
 
             <br>
 
-            <input type="text" placeholder="Text Message..">
+            <input
+                type="text"
+                id="messageInput"
+                placeholder="Text Message.."
+            >
 
-            <button>Send</button>
+            <button onclick="sendMessage()">Send</button>
+
         </div>
 
     </div>
 
     <hr>
+
+    <script src="/static/MessageSystem.js"></script>
 
 </body>
 </html>

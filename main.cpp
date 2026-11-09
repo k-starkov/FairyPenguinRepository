@@ -1,209 +1,222 @@
+
 /************************************************************
     ABSTRACT: main.cpp
- 
+
     DESCRIPTION:
 
     This file is the entry point for the C++ VibeNest backend application.
-    It initializes the Crow web framework and sets up the basic server configuration.
-    It currently routes to the register and login endpoints.
-
+    It initializes the Crow web framework and sets up the server.
+    It handles registration, login, sessions, and messaging routes.
 
 *************************************************************
     RESPONSIBILITIES:
-        connectDB() - Establishes a connection to the MySQL database using the MySQL C++ Connector.
-                      Populates the database connection parameters and returns a pointer to the connection object.     
-                      
-        crow::App<crow::CORSHandler>    - Defines the app as having middleware for handling CORS compliance.
 
-        cors = app.get_middleware<>()   - Defines the global CORS settings.
+        crow::App - Sets up Crow with CORS, cookies,
+                    and session middleware.
 
-        CROW_ROUTE(/login)        - Renders the static LoginPage.html
+        CROW_ROUTE(/) - Displays the LoginPage.html page.
 
-        CROW_ROUTE(/register)     - Renders the static createAccount.html
-        
-        CROW_ROUTE(/api/register) - Defines a route for handling user registration requests. It listens for POST
-                                    requests at the specified endpoint. Extracts user profile details from the
-                                    request body, saves them to the MySQL database, returns a JSON response
-                                    indicating success or failure.
+        CROW_ROUTE(/register) - Displays createAccount.html.
 
-        CROW_ROUTE(/api/login)    - Defines a route for handling user login requests; It loads in the JSON data
-                                    at the /api/login endpoint, declares a JSON write variable 'response',
-                                    extracts the 'email' and 'password' from the JSON data, connects to the
-                                    MySQL database, loads in the 'vibenest_db' schema, creates a statement,
-                                    and executes a query to match the user login credentials from the 'user_profile' table.
-                                    If it matches, return 'userID', else return 'invalid credentials'. Free up memory/pointers.
-                                    Add HTTP headers for CORS compliance and return the response.
+        CROW_ROUTE(/home) - Displays homePage.html.
 
-**************************************************************
-REVISION HISTORY ABSTRACT
+        CROW_ROUTE(/messages) - Displays MessageSystem.html.
 
-PROGRAMMER: Kristofer Starkov
-21OCT2026:  Created initial main.cpp file
-            The initial version/creation of this file set up a Crow SimpleApp
-            that responds with "Hello World" testing that the docker development environment
-            was set up correctly.
-            NOTE: It has since been deleted, and replaced with the following revisions.
+        CROW_ROUTE(/static/MessageSystem.js) - Serves the
+                                               messaging JavaScript file.
 
-PROGRAMMER: Kristofer Starkov
-24OCT2026:  Created the CROW_ROUTE to register a user from the /api/register endpoint.
-            This can be used as a template/layout for other endpoints.
-            Created the CROW_ROUTE for a user to login, from the /api/login endpoint.
+        CROW_ROUTE(/api/register) - Registers a new user
+                                    using the User class.
 
-PROGRAMMER: Kristofer Starkov            
-25OCT2026:  Fixed/eliminated dangling pointers {con, res, stmt} in try-catch blocks.
-            Set pointers = nullptr.
-            Set mustache global_base folder to ../frontend
-            Added page render/serve html files. Serve the LoginPage & createAccount files.
+        CROW_ROUTE(/api/login) - Checks login details and
+                                 saves the userID in a session.
 
-PROGRAMMER: Kristofer Starkov
-27OCT2026:  Refactored directory layout to include /templates and /static.
-            Crowcpp looks for specific folders by default. Updated a few paths in main.cpp.
-            *NOTE:  Reminder that I changed the paths in
-                    {createAccount.html, LoginPage.html, createAccount.js, LoginPage.js}.
-            -Built and tested code:
-            -Status 200 OK upon LoginPage render.
-            -Status 200 OK upon createAccount render.
-            -CreateAccount information was successfully stored in vibenest_db
-            -Status 200 OK upon 'submit'
-            -Login successful with same input credentials.
-            -Attempted duplicate registration with same input.
-            -Status 400 Bad Request "Error saving profile details".
-                -database found matching details
+        createUserBlueprint() - Registers the modular
+                                user routes.
 
-*************************************************************/
+        MessageController::registerRoutes(app) - Registers
+                                                 the WebSocket route.
+
+*************************************************************
+    REVISION HISTORY ABSTRACT
+
+    PROGRAMMER: Kristofer Starkov
+    21OCT2026: Created the initial main.cpp file.
+
+    PROGRAMMER: Kristofer Starkov
+    24OCT2026: Added user registration and login routes.
+
+    PROGRAMMER: Kristofer Starkov
+    25OCT2026: Updated database pointers and HTML page routes.
+
+    PROGRAMMER: Kristofer Starkov
+    27OCT2026: Updated templates and static file paths.
+               Tested login and registration functionality.
+
+    PROGRAMMER: Kristofer Starkov
+    8NOV2026:  Modularized the backend application.
+
+    PROGRAMMER: Rishi Kathram
+    08NOV2026: Added messaging page and WebSocket routes.
+               Added cookie and session middleware.
+               Updated login to save userID in a session.
+               Integrated the modular User class and routes.
+
+************************************************************/
 
 #include <crow.h>
 #include "crow/middlewares/cors.h"
-#include <mysql_driver.h>
-#include <mysql_connection.h>
-#include <cppconn/driver.h>
-#include <cppconn/exception.h>
-#include <cppconn/resultset.h>
-#include <cppconn/statement.h>
-#include <string>
+#include "crow/middlewares/cookie_parser.h"
+#include "crow/middlewares/session.h"
 
-sql::Connection* connectDB(){
-    sql::mysql::MySQL_Driver* driver = sql::mysql::get_mysql_driver_instance();
-    return driver->connect("tcp://db:3306", "root", "password123");
-}
+#include <string>
+#include "models/User.hpp"
+#include "routes/UserRoutes.hpp"
+#include "MessageController.hpp"
 
 int main() {
-    crow::App<crow::CORSHandler> app;
+
+    crow::App<
+        crow::CORSHandler,
+        crow::CookieParser,
+        crow::SessionMiddleware<crow::InMemoryStore>
+    > app;
+
+    MessageController::registerRoutes(app);
+
     crow::mustache::set_global_base("templates");
 
-    CROW_ROUTE(app, "/")([](){
+    // Login page
+    CROW_ROUTE(app, "/")([]() {
         auto page = crow::mustache::load("LoginPage.html");
         return page.render();
     });
 
-    CROW_ROUTE(app, "/register")([](){
+    // Create account page
+    CROW_ROUTE(app, "/register")([]() {
         auto page = crow::mustache::load("createAccount.html");
         return page.render();
     });
 
-    //We might not need these CORS global settings, because we are serving the html files direct. ~ kris 10/25/26
-    std::string const ALLOWED_ORIGIN = "http://127.0.0.1:3000";
-    auto& cors = app.get_middleware<crow::CORSHandler>();
-    cors.global()
-            .origin(ALLOWED_ORIGIN)
-            .headers("Content-Type", "Authorization")
-            .methods(crow::HTTPMethod::GET, crow::HTTPMethod::POST);
+    // Homepage
+    CROW_ROUTE(app, "/home")([]() {
+        auto page = crow::mustache::load("homePage.html");
+        return page.render();
+    });
 
-    CROW_ROUTE(app, "/api/register").methods(crow::HTTPMethod::POST)([](const crow::request& req) {
-        auto jsonData = crow::json::load(req.body);
+    // Messaging page
+    CROW_ROUTE(app, "/messages")([]() {
+        auto page = crow::mustache::load("MessageSystem.html");
+        return page.render();
+    });
+
+    // Messaging JavaScript
+    CROW_ROUTE(app, "/static/MessageSystem.js")([]() {
+        crow::response res;
+        res.set_static_file_info("static/MessageSystem.js");
+        return res;
+    });
+
+    // CORS settings
+    std::string const ALLOWED_ORIGIN = "http://127.0.0.1:3000";
+
+    auto& cors = app.get_middleware<crow::CORSHandler>();
+
+    cors.global()
+        .origin(ALLOWED_ORIGIN)
+        .headers("Content-Type", "Authorization")
+        .methods(crow::HTTPMethod::GET, crow::HTTPMethod::POST);
+
+    // Register user
+    CROW_ROUTE(app, "/api/register")
+    .methods(crow::HTTPMethod::POST)
+    ([](const crow::request& req) {
+
         crow::json::wvalue response;
+        auto jsonData = crow::json::load(req.body);
+
+        if (!jsonData ||
+            !jsonData.has("email_address") ||
+            !jsonData.has("password_hash") ||
+            !jsonData.has("given_name") ||
+            !jsonData.has("surname")) {
+
+            response["success"] = false;
+            response["message"] = "Missing required fields.";
+
+            return crow::response(400, response);
+        }
 
         std::string email = jsonData["email_address"].s();
         std::string password = jsonData["password_hash"].s();
         std::string givenName = jsonData["given_name"].s();
         std::string surname = jsonData["surname"].s();
 
-        sql::Connection* con = nullptr;
-        sql::Statement* stmt = nullptr;
-        try {
-            con = connectDB();
-            con->setSchema("vibenest_db");
-            stmt = con->createStatement();
+        User newUser(email, password, givenName, surname);
 
-            std::string query = "INSERT INTO user_profile (email_address, password_hash, given_name, surname)"
-                                " VALUES ('" + email + "', '" + password + "', '" + givenName + "', '" + surname + "')";
-            stmt->executeUpdate(query);
-
-            delete stmt;
-            delete con;
-            stmt = nullptr;
-            con = nullptr;
-
-            response["success"] = true;
-            response["message"] = "User registered successfully.";
-
-            auto res = crow::response(201, response);
-            return res;
-
-        } catch (const sql::SQLException& e) {
-            if (stmt) delete stmt;
-            if (con) delete con;
-            stmt = nullptr;
-            con = nullptr;
+        if (!newUser.createNewAccount()) {
 
             response["success"] = false;
             response["message"] = "Error saving profile details.";
+
             return crow::response(400, response);
         }
-        
+
+        response["success"] = true;
+        response["message"] = "User registered successfully.";
+
+        return crow::response(201, response);
     });
 
+    // Login user and create session
+    CROW_ROUTE(app, "/api/login")
+    .methods(crow::HTTPMethod::POST)
+    ([&app](const crow::request& req) {
 
-    CROW_ROUTE(app, "/api/login").methods(crow::HTTPMethod::POST)([](const crow::request& req){
-        auto jsonData = crow::json::load(req.body);
         crow::json::wvalue response;
+        auto jsonData = crow::json::load(req.body);
+
+        if (!jsonData ||
+            !jsonData.has("email_address") ||
+            !jsonData.has("password_hash")) {
+
+            response["success"] = false;
+            response["message"] = "Missing login details.";
+
+            return crow::response(400, response);
+        }
 
         std::string email = jsonData["email_address"].s();
         std::string password = jsonData["password_hash"].s();
 
-        sql::Connection* con = nullptr;
-        sql::Statement* stmt = nullptr;
-        sql::ResultSet* result = nullptr;
-        try{
-            con = connectDB();
-            con->setSchema("vibenest_db");
-            stmt = con->createStatement();
+        User user = User::authenticateUser(email, password);
 
-            std::string query = "SELECT userID from user_profile WHERE email_address = '"
-                                + email + "' AND password_hash = '" + password + "'";
-            result = stmt->executeQuery(query);
-
-            if (result->next()){
-                response["success"] = true;
-                response["userID"] = result->getUInt("userID");
-                response["message"] = "Logged in!";
-            } else {
-                response["success"] = false;
-                response["message"] = "Invalid credentials.";
-            }
-
-            delete result;
-            delete stmt;
-            delete con;
-            result = nullptr;
-            stmt = nullptr;
-            con = nullptr;
-
-            auto res = crow::response(200, response);
-            return res;
-        } catch (const sql::SQLException& e){
-            if (result) delete result;
-            if (stmt) delete stmt;
-            if (con) delete con;
-            result = nullptr;
-            stmt = nullptr;
-            con = nullptr;
+        if (user.getUserID() == 0) {
 
             response["success"] = false;
-            return crow::response(500, response);
+            response["message"] = "Invalid email or password.";
+
+            return crow::response(401, response);
         }
 
+        auto& session = app.get_context<
+            crow::SessionMiddleware<crow::InMemoryStore>
+        >(req);
+
+        // Save logged-in user ID in the session
+        session.set("userID", static_cast<int>(user.getUserID()));
+
+        response["success"] = true;
+        response["userID"] = user.getUserID();
+        response["message"] = "Logged in!";
+
+        return crow::response(200, response);
     });
 
+    // Register modular user routes
+    crow::Blueprint userBlueprint = createUserBlueprint();
+    app.register_blueprint(userBlueprint);
+
+    // Start Crow server
     app.bindaddr("0.0.0.0").port(18080).multithreaded().run();
 }
