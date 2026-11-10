@@ -30,6 +30,10 @@
 #
 # *************************************************************
 
+# PROGRAMMER: Kristofer Starkov
+# 8NOV2026:   Updated the add_executable() to include the new paths and class files.
+
+# # *************************************************************
 cmake_minimum_required(VERSION 3.14)
 project(VibeNestBackend)
 

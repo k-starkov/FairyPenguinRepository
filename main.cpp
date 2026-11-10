@@ -1,5 +1,5 @@
 
-/************************************************************
+/*************************************************************
     ABSTRACT: main.cpp
 
     DESCRIPTION:
@@ -13,6 +13,9 @@
 
         crow::App - Sets up Crow with CORS, cookies,
                     and session middleware.
+
+        crow::mustache - Sets the /templates folder as the base
+                         for our HTML files.
 
         CROW_ROUTE(/) - Displays the LoginPage.html page.
 
@@ -34,8 +37,11 @@
         createUserBlueprint() - Registers the modular
                                 user routes.
 
+        app.register_blueprint(userBlueprint) - Registers
+                                                the user blueprint.
+
         MessageController::registerRoutes(app) - Registers
-                                                 the WebSocket route.
+                                                 the messaging routes.
 
 *************************************************************
     REVISION HISTORY ABSTRACT
@@ -62,7 +68,7 @@
                Updated login to save userID in a session.
                Integrated the modular User class and routes.
 
-************************************************************/
+*************************************************************/
 
 #include <crow.h>
 #include "crow/middlewares/cors.h"
@@ -70,6 +76,7 @@
 #include "crow/middlewares/session.h"
 
 #include <string>
+
 #include "models/User.hpp"
 #include "routes/UserRoutes.hpp"
 #include "MessageController.hpp"
@@ -82,8 +89,10 @@ int main() {
         crow::SessionMiddleware<crow::InMemoryStore>
     > app;
 
+    // Register messaging routes
     MessageController::registerRoutes(app);
 
+    // Set templates folder
     crow::mustache::set_global_base("templates");
 
     // Login page

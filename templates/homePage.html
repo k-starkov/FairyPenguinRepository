@@ -26,6 +26,10 @@ PROGRAMMER: Kristofer Starkov
 PROGRAMMER: Mary Kemner
 26OCT2026:  Added an Abstract to this file.
 
+PROGRAMMER: Kristofer Starkov
+8NOV2026:   Updated the file paths. Added a bio textbox for user to update bio.
+            Removed a redundant script.js path that does not exist.
+
 ---------------------------------------------------------------------->
 
 <!DOCTYPE html>
@@ -34,29 +38,31 @@ PROGRAMMER: Mary Kemner
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Home Page</title>
-    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="../static/styles.css">
   </head>
 
   <body>
     <div class="settingsBar">
             <button type="button" id="settingsButton">
-                <img src="/assets/settings-icon.jpg" alt="settings icon">
+                <img src="../assets/settings-icon.jpg" alt="settings icon">
             </button>
             <div class="searchContainer">
                 <input type="text" placeholder="John Doe" id="searchUsersBar">
                 <button type="button" id="searchButton">Search</button>
             </div>
-            <button type="button" id="exitButton">
-                <img src="/assets/exit-removebg-preview.png" alt="exit icon">
+            <button type="button" id="logoutButton">
+                <img src="../assets/exit-removebg-preview.png" alt="exit icon">
             </button>
     </div>
     <div class="homePage">
         <div class="userProfile column">
-            <img src="" alt="user profile">
+            <img src="" alt="user profile" id="loggedInUserProfilePic">
             <h4 id="loggedInUserName">User Name</h4>
             <div class="userBio">
                 <p>Bio</p>
-                <p id="loggedInUserBio">lorem ipsum dolor sit amet consectetur adipiscing elit et ullamco ut dolore harum commodo exercitation soluta incididunt non molestias</p>
+                <textarea id="loggedInUserBio" rows="4" cols="30" placeholder="Write something about yourself..."></textarea>
+                <button type="button" id="saveBioButton">Save Bio</button>
+                <span id="bioStatusMessage" style="color: green; display: none;">Bio updated!</span>
             </div>
         </div>
 
@@ -91,12 +97,6 @@ PROGRAMMER: Mary Kemner
             </ul>
         </div>
     </div>
-    <script>
-    document.getElementById("exitButton").onclick = function() {
-        window.location.href = "LoginPage.html";
-    };
-</script>
-
-    <script src="script.js"></script>
+    <script src="/static/homePage.js"></script>
   </body>
 </html>
