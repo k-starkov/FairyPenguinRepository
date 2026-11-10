@@ -79,6 +79,7 @@
 
 #include "models/User.hpp"
 #include "routes/UserRoutes.hpp"
+#include "routes/FriendshipRoutes.hpp"
 #include "MessageController.hpp"
 
 int main() {
@@ -89,8 +90,11 @@ int main() {
         crow::SessionMiddleware<crow::InMemoryStore>
     > app;
 
-    // Register messaging routes
-    MessageController::registerRoutes(app);
+   // Register messaging routes
+MessageController::registerRoutes(app);
+
+   // Register friendship routes
+   registerFriendshipRoutes(app);
 
     // Set templates folder
     crow::mustache::set_global_base("templates");

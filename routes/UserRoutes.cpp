@@ -1,62 +1,78 @@
 
 /************************************************************
     ABSTRACT: UserRoutes.cpp
- 
+
     DESCRIPTION:
 
-    This implementation file contains the definitions for the user-related routes.
-
+    This implementation file contains the definitions for
+    the user-related routes. It handles registration, login,
+    profile details, bio updates, and searching for users.
 
 *************************************************************
     RESPONSIBILITIES:
-        createUserBlueprint:        A Crow Blueprint function that creates a user route blueprint.
-        userBlueprint:              A Crow Blueprint that holds all user-related routes.
+        createUserBlueprint:
+            Creates a Crow Blueprint for user routes.
 
-        ROUTE(/register):           POST Route that handles user registration.
-                                        - Accepts a POST request with user registration data in JSON format.
-                                        - Validates the input data and creates a new user account.
-                                            - requires email_address, password_hash, given_name, and surname fields.
-                                            - returns 400 if missing required fields.
-                                        - Returns a 400 response with an error message if it could not create a new account,
-                                        or if invalid email/password format.
-                                        - Returns a 201 response with the new user's JSON data on success.
+        userBlueprint:
+            Holds all user-related routes.
 
-        ROUTE(/login):              POST Route that handles user login.
-                                        - Accepts a POST request with user login data in JSON format.
-                                        - Validates the input data and checks the user's credentials.
-                                            - requires email_address and password_hash fields.
-                                            - returns 400 if missing required fields.
-                                        - Returns 400 is it could not successfully authenticate the user.
-                                        - Returns a 200 response with the authenticated user's JSON data on success.
+        ROUTE(/register):
+            Registers a new user account.
 
-        ROUTE(/profile/<int>):      GET Route that gets a user's profile by user ID.
-                                        - Accepts a GET request with the user ID as a URL parameter.
-                                        - Returns a 404 response if the user is not found.
-                                        - Returns a 200 response with the user's JSON data on success.
+        ROUTE(/login):
+            Authenticates a user using email and password.
 
-        ROUTE(/profile/update_bio)  POST Route that lets a user update their bio.
-                                        NOTE: Very cookie cutter at this point.
+        ROUTE(/profile/<int>):
+            Retrieves a user's profile by user ID.
 
+        ROUTE(/profile/update_bio):
+            Updates a user's bio in the database.
+
+        ROUTE(/search):
+            Searches registered users by first or last name.
+            Returns matching user IDs and names as JSON.
 
 **************************************************************
 REVISION HISTORY ABSTRACT
 
 PROGRAMMER: Kristofer Starkov
-8NOV2026:   Created initial UserRoutes.cpp implementation file
-            Implemented CROW_BP_ROUTE's for user registration login, and profile.
-            Added an route to upload a user bio.
+
+8NOV2026:   Created initial UserRoutes.cpp implementation file.
+            Implemented routes for user registration,
+            login, and profile.
+            Added a route to update a user bio.
+
+PROGRAMMER: Rishi Kathram
+
+10NOV2026:  Updated description and responsibilities.
+            Added GET /user/search route to search
+            registered users by first name or last name.
+            Returns search results without private user data.
 
 *************************************************************/
+
 #include "UserRoutes.hpp"
 #include "models/User.hpp"
 
+#include <string>
+#include <vector>
+
 crow::Blueprint createUserBlueprint() {
+
     crow::Blueprint userBlueprint("user");
 
-    CROW_BP_ROUTE(userBlueprint, "/register").methods(crow::HTTPMethod::POST)([](const crow::request& req, crow::response& res) {
+    // Register a new user
+    CROW_BP_ROUTE(userBlueprint, "/register")
+    .methods(crow::HTTPMethod::POST)
+    ([](const crow::request& req, crow::response& res) {
+
         auto jsonData = crow::json::load(req.body);
+
         if (!jsonData || !jsonData.has("email_address")
-                 || !jsonData.has("password_hash") || !jsonData.has("given_name") || !jsonData.has("surname")) {
+                 || !jsonData.has("password_hash")
+                 || !jsonData.has("given_name")
+                 || !jsonData.has("surname")) {
+
             res.code = 400;
             res.write("Missing required registration fields.");
             res.end();
@@ -69,7 +85,7 @@ crow::Blueprint createUserBlueprint() {
         std::string surname = jsonData["surname"].s();
 
         User newUser(email, password, givenName, surname);
-        
+
         if (!newUser.createNewAccount()) {
             res.code = 400;
             res.write("Error saving profile details.");
@@ -82,9 +98,17 @@ crow::Blueprint createUserBlueprint() {
         res.end();
     });
 
-    CROW_BP_ROUTE(userBlueprint, "/login").methods(crow::HTTPMethod::POST)([](const crow::request& req, crow::response& res) {
+
+    // Login user
+    CROW_BP_ROUTE(userBlueprint, "/login")
+    .methods(crow::HTTPMethod::POST)
+    ([](const crow::request& req, crow::response& res) {
+
         auto jsonData = crow::json::load(req.body);
-        if (!jsonData || !jsonData.has("email_address") || !jsonData.has("password_hash")) {
+
+        if (!jsonData || !jsonData.has("email_address")
+                      || !jsonData.has("password_hash")) {
+
             res.code = 400;
             res.write("Missing required login fields.");
             res.end();
@@ -94,7 +118,8 @@ crow::Blueprint createUserBlueprint() {
         std::string email = jsonData["email_address"].s();
         std::string password = jsonData["password_hash"].s();
 
-        User authenticatedUser = User::authenticateUser(email, password);
+        User authenticatedUser =
+            User::authenticateUser(email, password);
 
         if (authenticatedUser.getUserID() == 0) {
             res.code = 401;
@@ -108,22 +133,38 @@ crow::Blueprint createUserBlueprint() {
         res.end();
     });
 
-    CROW_BP_ROUTE(userBlueprint, "/profile/<int>").methods(crow::HTTPMethod::GET)([](const crow::request& req, crow::response& res, int userID) {
+
+    // Get user profile
+    CROW_BP_ROUTE(userBlueprint, "/profile/<int>")
+    .methods(crow::HTTPMethod::GET)
+    ([](const crow::request& req, crow::response& res,
+       int userID) {
+
         User user = User::getUserByID(userID);
+
         if (user.getUserID() == 0) {
             res.code = 404;
             res.write("User not found.");
             res.end();
             return;
         }
+
         res.code = 200;
         res.write(user.toJSON().dump());
         res.end();
     });
 
-    CROW_BP_ROUTE(userBlueprint, "/profile/update_bio").methods(crow::HTTPMethod::POST)([](const crow::request& req, crow::response& res) {
+
+    // Update user bio
+    CROW_BP_ROUTE(userBlueprint, "/profile/update_bio")
+    .methods(crow::HTTPMethod::POST)
+    ([](const crow::request& req, crow::response& res) {
+
         auto jsonData = crow::json::load(req.body);
-        if (!jsonData || !jsonData.has("userID") || !jsonData.has("user_bio")) {
+
+        if (!jsonData || !jsonData.has("userID")
+                      || !jsonData.has("user_bio")) {
+
             res.code = 400;
             res.write("Missing information.");
             res.end();
@@ -134,6 +175,7 @@ crow::Blueprint createUserBlueprint() {
         std::string newBio = jsonData["user_bio"].s();
 
         User user = User::getUserByID(userID);
+
         if (user.getUserID() == 0) {
             res.code = 404;
             res.write("User not found.");
@@ -142,6 +184,7 @@ crow::Blueprint createUserBlueprint() {
         }
 
         user.setUserBio(newBio);
+
         if (!user.saveToDatabase()) {
             res.code = 500;
             res.write("Failed to update bio in database.");
@@ -153,6 +196,61 @@ crow::Blueprint createUserBlueprint() {
         res.write("Bio updated successfully.");
         res.end();
     });
+
+
+    // Search registered users by name
+    CROW_BP_ROUTE(userBlueprint, "/search")
+    .methods(crow::HTTPMethod::GET)
+    ([](const crow::request& req, crow::response& res) {
+
+        const char* searchValue =
+            req.url_params.get("q");
+
+        if (searchValue == nullptr) {
+            res.code = 400;
+            res.write("Please enter a name to search.");
+            res.end();
+            return;
+        }
+
+        std::string searchText = searchValue;
+
+        if (searchText.empty() || searchText.size() > 100 ||
+            searchText.find_first_not_of(" \t\n\r") ==
+                std::string::npos) {
+            res.code = 400;
+            res.write("Please enter a valid search name.");
+            res.end();
+            return;
+        }
+
+        std::vector<User> users =
+            User::searchUsers(searchText);
+
+        crow::json::wvalue results;
+        results = crow::json::wvalue::list();
+
+        for (size_t i = 0; i < users.size(); i++) {
+
+            results[i]["userID"] =
+                users[i].getUserID();
+
+            results[i]["given_name"] =
+                users[i].getGivenName();
+
+            results[i]["surname"] =
+                users[i].getSurname();
+
+            results[i]["display_name"] =
+                users[i].getDisplayName();
+        }
+
+        res.code = 200;
+        res.set_header("Content-Type", "application/json");
+        res.write(results.dump());
+        res.end();
+    });
+
 
     return userBlueprint;
 }

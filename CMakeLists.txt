@@ -34,6 +34,10 @@
 # 8NOV2026:   Updated the add_executable() to include the new paths and class files.
 
 # # *************************************************************
+
+# PROGRAMMER: Rishi Kathram
+# 9NOV2026:   Added Friendship.cpp to the build configuration.
+
 cmake_minimum_required(VERSION 3.14)
 project(VibeNestBackend)
 
@@ -64,7 +68,9 @@ add_executable(${PROJECT_NAME}
     main.cpp
     database/Database.cpp
     models/User.cpp
+    models/Friendship.cpp
     routes/UserRoutes.cpp
+    routes/FriendshipRoutes.cpp
     MessageController.cpp
 )
 

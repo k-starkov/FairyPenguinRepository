@@ -1,16 +1,38 @@
+
 <!--------------------------------------------------------------------
     ABSTRACT: homePage.html
 
     DESCRIPTION:
 
-        This file contains the bare structure for the home page.
+        This file contains the structure for the home page.
+        It includes the user profile, news feed, and Friends List.
+        Users can search for registered users, send friend requests,
+        view pending requests, and see their accepted friends.
 
 ----------------------------------------------------------------------
-
     RESPONSIBILITIES:
-        Sets up the layout for the main features on the home page.
-        Allows for user info on the left, newsfeed in the middle,
-        and list of friends on the right.
+        Sets up the layout for the main homepage features.
+
+        User Profile:
+            Displays user information and allows bio updates.
+
+        News Feed:
+            Displays posts and post interaction buttons.
+
+        Search Users:
+            Provides an input field and Search button.
+            Displays matching users from the database.
+            Allows users to send friend requests.
+
+        Friend Requests:
+            Displays incoming pending friend requests.
+            Supports accepting and declining requests.
+
+        My Friends:
+            Displays accepted friends.
+
+        Navigation:
+            Provides logout, settings, and messaging links.
 
 ----------------------------------------------------------------------
 REVISION HISTORY ABSTRACT
@@ -20,83 +42,233 @@ PROGRAMMER: Mary Kemner
             structure/format of the main home page.
 
 PROGRAMMER: Kristofer Starkov
-20OCT2026:  Update image path to FairyPenguinRepository/assets/settings-icon.jpg
-            and FairyPenguinRepository/assets/exit-removebg-preview.png.
+20OCT2026:  Updated image paths for settings and logout icons.
 
 PROGRAMMER: Mary Kemner
 26OCT2026:  Added an Abstract to this file.
 
 PROGRAMMER: Kristofer Starkov
-8NOV2026:   Updated the file paths. Added a bio textbox for user to update bio.
-            Removed a redundant script.js path that does not exist.
+8NOV2026:   Updated the file paths.
+            Added a bio textbox for user to update bio.
+            Removed a redundant script.js path.
+
+PROGRAMMER: Rishi Kathram
+9NOV2026:   Updated the Friends List section.
+            Added search users input and search results area.
+            Added pending friend requests section.
+            Added accepted friends section.
+            Kept existing homepage features unchanged.
+
+10NOV2026:  Updated description and responsibilities.
+            Prepared the Search Users section for displaying
+            matching users and sending friend requests.
+            Kept existing HTML elements and IDs unchanged.
 
 ---------------------------------------------------------------------->
 
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Home Page</title>
-    <link rel="stylesheet" href="../static/styles.css">
-  </head>
 
-  <body>
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Home Page</title>
+
+    <link rel="stylesheet" href="../static/styles.css">
+</head>
+
+<body>
+
+    <!-- Settings Bar -->
     <div class="settingsBar">
-            <button type="button" id="settingsButton">
-                <img src="../assets/settings-icon.jpg" alt="settings icon">
+
+        <button type="button" id="settingsButton">
+            <img src="../assets/settings-icon.jpg"
+                 alt="settings icon">
+        </button>
+
+        <div class="searchContainer">
+
+            <input
+                type="text"
+                placeholder="John Doe"
+                id="searchUsersBar"
+            >
+
+            <button type="button" id="searchButton">
+                Search
             </button>
-            <div class="searchContainer">
-                <input type="text" placeholder="John Doe" id="searchUsersBar">
-                <button type="button" id="searchButton">Search</button>
-            </div>
-            <button type="button" id="logoutButton">
-                <img src="../assets/exit-removebg-preview.png" alt="exit icon">
-            </button>
-    </div>
-    <div class="homePage">
-        <div class="userProfile column">
-            <img src="" alt="user profile" id="loggedInUserProfilePic">
-            <h4 id="loggedInUserName">User Name</h4>
-            <div class="userBio">
-                <p>Bio</p>
-                <textarea id="loggedInUserBio" rows="4" cols="30" placeholder="Write something about yourself..."></textarea>
-                <button type="button" id="saveBioButton">Save Bio</button>
-                <span id="bioStatusMessage" style="color: green; display: none;">Bio updated!</span>
-            </div>
+
         </div>
 
+        <button type="button" id="logoutButton">
+            <img src="../assets/exit-removebg-preview.png"
+                 alt="exit icon">
+        </button>
+
+    </div>
+
+
+    <!-- Homepage -->
+    <div class="homePage">
+
+        <!-- User Profile -->
+        <div class="userProfile column">
+
+            <img
+                src=""
+                alt="user profile"
+                id="loggedInUserProfilePic"
+            >
+
+            <h4 id="loggedInUserName">
+                User Name
+            </h4>
+
+            <div class="userBio">
+
+                <p>Bio</p>
+
+                <textarea
+                    id="loggedInUserBio"
+                    rows="4"
+                    cols="30"
+                    placeholder="Write something about yourself..."
+                ></textarea>
+
+                <button type="button" id="saveBioButton">
+                    Save Bio
+                </button>
+
+                <span
+                    id="bioStatusMessage"
+                    style="color: green; display: none;"
+                >
+                    Bio updated!
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <!-- News Feed -->
         <div class="newsFeed column">
+
             <article class="newsPost">
+
                 <header class="postHeader row">
+
                     <img src="" alt="post author image">
-                    <h4 id="postAuthorName">Author Name</h4>
+
+                    <h4 id="postAuthorName">
+                        Author Name
+                    </h4>
+
                 </header>
 
                 <div class="postContent">
+
                     <figure>
-                        <img src="" alt="post image" id="postImage">
-                        <figcaption id="postCaption">Caption</figcaption>
+
+                        <img
+                            src=""
+                            alt="post image"
+                            id="postImage"
+                        >
+
+                        <figcaption id="postCaption">
+                            Caption
+                        </figcaption>
+
                     </figure>
+
                 </div>
 
                 <footer class="postInteractions">
-                    <button type="button" id="likeButton">Like</button>
-                    <button type="button" id="commentButton">Comment</button>
+
+                    <button type="button" id="likeButton">
+                        Like
+                    </button>
+
+                    <button type="button" id="commentButton">
+                        Comment
+                    </button>
+
                 </footer>
+
             </article>
-            <button type="button" id="createPostButton">Create Post</button>
+
+            <button type="button" id="createPostButton">
+                Create Post
+            </button>
+
         </div>
-        <a href="MessageSystem.html">Open Messages</a>
+
+
+        <!-- Friends List -->
         <div class="friendsList">
-            <h3 id="friendsTitle">Friends List</h3>
+
+            <h3 id="friendsTitle">
+                Friends List
+            </h3>
+
+
+            <!-- Search Users -->
+            <h4>Search Users</h4>
+
+            <input
+                type="text"
+                id="friendSearchInput"
+                placeholder="Search by name"
+            >
+
+            <button
+                type="button"
+                id="friendSearchButton"
+            >
+                Search
+            </button>
+
+            <!-- Search results appear here -->
+            <div id="friendSearchResults"></div>
+
+            <hr>
+
+
+            <!-- Pending Friend Requests -->
+            <h4>Friend Requests</h4>
+
+            <div id="pendingFriendRequests">
+                <p>No pending requests.</p>
+            </div>
+
+            <hr>
+
+
+            <!-- Accepted Friends -->
+            <h4>My Friends</h4>
+
             <ul id="friendsList">
-                <li>Friend 1</li>
-                <li>Friend 2</li>
-                <li>Friend 3</li>
+                <li>Loading friends...</li>
             </ul>
+
+            <hr>
+
+            <!-- Messaging -->
+            <a href="/messages">
+                Open Messages
+            </a>
+
         </div>
+
     </div>
+
+    <!-- Homepage JavaScript -->
     <script src="/static/homePage.js"></script>
-  </body>
+
+</body>
 </html>
