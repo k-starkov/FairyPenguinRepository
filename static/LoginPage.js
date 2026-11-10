@@ -1,3 +1,30 @@
+/**********************************************************************
+    ABSTRACT: LoginPage.js
+
+    DESCRIPTION:
+
+        This file contains the functionality for the login page.
+
+**********************************************************************
+
+    RESPONSIBILITIES:
+        When you click submit on the login-form it grabs the fields and
+        serves them to our backend through our api endpoints.
+
+**********************************************************************
+REVISION HISTORY ABSTRACT
+
+PROGRAMMER: Rishi Kathram
+26OCT2026:  Authored the LoginPage.js file to create the
+            API endpoints for our backend service.
+
+PROGRAMMER: Kristofer Starkov
+8NOV2026:   Adjusted the "response.ok" to allow localStorage for user session,
+            and adjusted the JavaScript to check if the server responded
+            with status codes rather than the backend serving 'success' messages.
+
+**********************************************************************/
+
 let form = document.getElementById("login-form");
 
 form.onsubmit = async function(event) {
@@ -12,7 +39,7 @@ form.onsubmit = async function(event) {
     };
 
     try {
-        let response = await fetch("/api/login", {
+        let response = await fetch("/user/login", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -20,15 +47,15 @@ form.onsubmit = async function(event) {
             body: JSON.stringify(user)
         });
 
-        let result = await response.json();
-
-        if (result.success) {
+        if (response.ok) {
+            let userData = await response.json();
+            localStorage.setItem("loggedInUserId", userData.userID);
             alert("Login successful!");
-             window.location.href = "homePage.html";
+            window.location.href = "/home";
         } else {
-            alert(result.message || "Invalid email or password");
+            let errorMessage = await response.text();
+            alert(errorMessage || "Invalid email or password");
         }
-
     } catch (error) {
         alert("Cannot connect to the server");
     }
