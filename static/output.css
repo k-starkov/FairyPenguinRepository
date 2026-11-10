@@ -245,14 +245,8 @@
   .mt-10 {
     margin-top: calc(var(--spacing) * 10);
   }
-  .mt-13 {
-    margin-top: calc(var(--spacing) * 13);
-  }
   .mt-15 {
     margin-top: calc(var(--spacing) * 15);
-  }
-  .mt-20 {
-    margin-top: calc(var(--spacing) * 20);
   }
   .mb-4 {
     margin-bottom: calc(var(--spacing) * 4);
@@ -266,50 +260,14 @@
   .h-auto {
     height: auto;
   }
-  .h-fit {
-    height: fit-content;
-  }
-  .max-h-\[75vh\] {
-    max-height: 75vh;
-  }
-  .max-h-\[calc\(100dvh-20px\)\] {
-    max-height: calc(100dvh - 20px);
-  }
-  .max-h-\[calc\(100dvh-30px\)\] {
-    max-height: calc(100dvh - 30px);
-  }
-  .max-h-\[calc\(100dvh-40px\)\] {
-    max-height: calc(100dvh - 40px);
-  }
-  .max-h-\[calc\(100dvh-50px\)\] {
-    max-height: calc(100dvh - 50px);
-  }
-  .max-h-\[calc\(100dvh-80px\)\] {
-    max-height: calc(100dvh - 80px);
-  }
-  .min-h-\[calc\(100dvh-20px\)\] {
-    min-height: calc(100dvh - 20px);
-  }
-  .min-h-\[calc\(100dvh-30px\)\] {
-    min-height: calc(100dvh - 30px);
-  }
-  .min-h-\[calc\(100dvh-60px\)\] {
-    min-height: calc(100dvh - 60px);
-  }
   .min-h-\[calc\(100dvh-90px\)\] {
     min-height: calc(100dvh - 90px);
   }
   .w-4\/5 {
     width: calc(4 / 5 * 100%);
   }
-  .w-\[2\.5em\] {
-    width: 2.5em;
-  }
   .w-\[3em\] {
     width: 3em;
-  }
-  .w-\[600px\] {
-    width: 600px;
   }
   .w-full {
     width: 100%;
@@ -347,9 +305,6 @@
   }
   .gap-4 {
     gap: calc(var(--spacing) * 4);
-  }
-  .overflow-y-auto {
-    overflow-y: auto;
   }
   .rounded-lg {
     border-radius: var(--radius-lg);
@@ -470,10 +425,6 @@
     --tw-duration: 200ms;
     transition-duration: 200ms;
   }
-  .duration-300 {
-    --tw-duration: 300ms;
-    transition-duration: 300ms;
-  }
   @media (width >= 48rem) {
     .md\:top-2 {
       top: calc(var(--spacing) * 2);
@@ -508,23 +459,11 @@
     .md\:mt-4 {
       margin-top: calc(var(--spacing) * 4);
     }
-    .md\:mt-6 {
-      margin-top: calc(var(--spacing) * 6);
-    }
     .md\:mb-1 {
       margin-bottom: var(--spacing);
     }
-    .md\:max-h-\[calc\(100dvh-20px\)\] {
-      max-height: calc(100dvh - 20px);
-    }
-    .md\:max-h-\[calc\(100dvh-40px\)\] {
-      max-height: calc(100dvh - 40px);
-    }
     .md\:max-h-\[calc\(100dvh-50px\)\] {
       max-height: calc(100dvh - 50px);
-    }
-    .md\:max-h-\[calc\(100dvh-60px\)\] {
-      max-height: calc(100dvh - 60px);
     }
     .md\:min-h-\[calc\(100dvh-30px\)\] {
       min-height: calc(100dvh - 30px);
