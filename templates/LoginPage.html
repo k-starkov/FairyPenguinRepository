@@ -33,6 +33,13 @@ PROGRAMMER: Mary Kemner
 PROGRAMMER: Mary Kemner
 26OCT2026:  Added an Abstract to this file.
 
+PROGRAMMER: Mary Kemner
+04NOV2026:  Updated stylization using TailwindCSS.
+
+PROGRAMMER: Mary Kemner
+10NOV2026:  Added light/dark mode button and migrated raw CSS 
+            to Tailwind.
+
 ---------------------------------------------------------------------->
 
 <!DOCTYPE html>
@@ -43,62 +50,75 @@ PROGRAMMER: Mary Kemner
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="/static/output.css">
     <title>VibeNest - Log In</title>
+
+    <style type="text/tailwindcss">
+        @custom-variant dark (&:where(.dark, .dark *));
+    </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script>
+        if (localStorage.getItem("theme") === "dark" || (!("theme" in localStorage) && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+            document.documentElement.classList.add("dark");
+        } else {
+            document.documentElement.classList.remove("dark");
+        }
+    </script>
 </head>
 
-<body class="md:overflow-hidden bg-[rgb(235,235,235)]">
-    <button type="button" id="settingsButton" class="w-[2.5em] h-auto cursor-pointer absolute md:top-2 md:left-2 top-1.5 left-1/2 -translate-x-1/2 md:-translate-x-0">
-            <img src="/assets/settings-icon.jpg" alt="settings icon">
+<body class="md:overflow-hidden bg-[rgb(235,235,235)] dark:bg-[rgb(20,20,20)] transition-colors duration-200">
+    <button type="button" id="lightDarkModeButton" class="w-[3em] h-auto cursor-pointer absolute md:top-2 md:left-2 top-1.5 left-1/2 -translate-x-1/2 md:-translate-x-0">
+            <img src="/assets/light-dark-mode.jpg" alt="settings icon" class="rounded-lg invert-0 dark:invert transition-colors duration-200">
     </button>
 
-    <main class="login-card w-4/5 max-w-[600px] md:max-h-[calc(100dvh-50px)] min-h-[calc(100dvh-60px)] md:min-h-[calc(100dvh-30px)] mx-auto mt-13 md:mt-3 -mg-3 p-4 md:p-6 bg-white border-2 border-gray-600 rounded-lg">
+    <main class="login-card transition-colors duration-200 w-4/5 max-w-[600px] md:max-h-[calc(100dvh-50px)] min-h-[calc(100dvh-90px)] md:min-h-[calc(100dvh-30px)] mx-auto mt-15 md:mt-3 -mg-3 p-4 md:p-6 bg-white dark:bg-[rgb(50,50,50)] border-2 border-gray-600 rounded-lg">
 
-        <div class="brand md:pt-0 md:pb-2 pt-7 pb-7 bg-gray-300 -mx-4 -mt-4 px-4 pt-2 pb-2 md:-mx-6 md:-mt-6 md:px-6 md:pt-5 rounded-t-lg">
-            <h1 class="text-6xl font-bold text-center md:-mt-2">VibeNest</h1>
-            <p class="text-lg text-gray-600 text-center">SOCIAL NETWORK</p>
+        <div class="brand transition-colors duration-200 dark:bg-[rgb(30,30,30)] md:pt-0 md:pb-2 pt-7 pb-7 bg-gray-300 -mx-4 -mt-4 px-4 pt-2 pb-2 md:-mx-6 md:-mt-6 md:px-6 md:pt-5 rounded-t-lg">
+            <h1 class="text-6xl font-bold text-center md:-mt-2 text-black dark:text-white transition-colors duration-200">VibeNest</h1>
+            <p class="text-lg text-gray-600 text-center dark:text-gray-400 transition-colors duration-200">SOCIAL NETWORK</p>
         </div>
 
         <div class="form-area mt-5">
 
-            <h2 class="text-4xl font-bold mt-4 md:mt-0">Log In</h2>
+            <h2 class="text-4xl font-bold mt-4 md:mt-0 text-black dark:text-white transition-colors duration-200">Log In</h2>
 
-            <p class="text-gray-600 md:pb-2 pb-4 text-lg mb-5">
+            <p class="text-gray-600 md:pb-2 pb-4 text-lg mb-5 dark:text-gray-400 transition-colors duration-200">
                 Welcome back! Please log in to continue.
             </p>
 
             <form id="login-form">
 
-                <label for="email" class="font-bold text-lg">Email</label>
+                <label for="email" class="font-bold text-lg text-black dark:text-white transition-colors duration-200">Email</label>
                 <input
                     type="email"
                     id="email"
                     name="email"
                     placeholder="Enter your email"
                     required
-                    class="text-lg border-2 border-gray-400 rounded-sm p-2 w-full max-w-[700px] md:mb-1 mb-5"
+                    class="text-lg border-2 border-gray-400 rounded-sm p-2 w-full max-w-[700px] md:mb-1 mb-5 dark:placeholder:text-gray-400 transition-colors duration-200"
                 >
 
                 <br><br>
 
-                <label for="password" class="font-bold text-lg">Password</label>
+                <label for="password" class="font-bold text-lg text-black dark:text-white transition-colors duration-200">Password</label>
                 <input
                     type="password"
                     id="password"
                     name="password"
                     placeholder="Enter your password"
                     required
-                    class="text-lg border-2 border-gray-400 rounded-sm p-2 w-full max-w-[700px] md:mb-1 mb-4"
+                    class="text-lg border-2 border-gray-400 rounded-sm p-2 w-full max-w-[700px] md:mb-1 mb-4 dark:placeholder:text-gray-400 transition-colors duration-200"
                 >
 
                 <br><br>
 
-                <button type="submit" class="cursor-pointer p-2 bg-gray-300 border-2 border-gray-500 rounded-sm w-full text-lg font-bold mt-6">Log In</button>
+                <button type="submit" class="dark:bg-[rgb(30,30,30)] dark:border-[rgb(70,70,70)] dark:text-gray-200 cursor-pointer p-2 bg-gray-300 border-2 border-gray-500 rounded-sm w-full text-lg font-bold mt-6 text-black dark:text-white transition-colors duration-200">Log In</button>
 
             </form>
 
             <br>
-<hr class="md:my-3 my-5 w-full mx-auto">
+<hr class="md:my-3 my-5 w-full mx-auto dark:border-gray-400 transition-colors duration-200">
 
-            <p class="flex flex-col justify-center items-center md:flex-row md:gap-5 mt-10 md:mt-4 md:text-base text-lg">
+            <p class="text-black flex flex-col justify-center items-center md:flex-row md:gap-5 mt-10 md:mt-4 md:text-base text-lg dark:text-gray-200 transition-colors duration-200">
                 Don't have an account?
                 <a href="/register" class="underline text-blue-600">Create Account</a>
             </p>

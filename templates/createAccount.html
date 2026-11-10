@@ -34,6 +34,10 @@ PROGRAMMER: Mary Kemner
 PROGRAMMER: Mary Kemner
 04NOV2026:  Updated stylization using TailwindCSS.
 
+PROGRAMMER: Mary Kemner
+10NOV2026:  Added light/dark mode button and migrated raw CSS 
+            to Tailwind.
+
 ---------------------------------------------------------------------->
 
 <!DOCTYPE html>
@@ -42,55 +46,67 @@ PROGRAMMER: Mary Kemner
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create Account Page</title>
-    <link rel="stylesheet" href="/static/styles.css">
     <link rel="stylesheet" href="/static/output.css">
+
+    <style type="text/tailwindcss">
+        @custom-variant dark (&:where(.dark, .dark *));
+    </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script>
+        if (localStorage.getItem("theme") === "dark" || (!("theme" in localStorage) && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+            document.documentElement.classList.add("dark");
+        } else {
+            document.documentElement.classList.remove("dark");
+        }
+    </script>
   </head>
 
-  <body class="createAccountPage md:overflow-hidden">
-    <button type="button" id="settingsButton" class="cursor-pointer absolute md:top-2 md:left-2 top-1.5 left-1/2 -translate-x-1/2 md:-translate-x-0">
-        <img src="/assets/settings-icon.jpg" alt="settings icon">
+  <body class="createAccountPage md:overflow-hidden bg-[rgb(235,235,235)] dark:bg-[rgb(20,20,20)] transition-colors duration-200">
+    <button type="button" id="lightDarkModeButton" class="transition-colors duration-200 w-[3em] h-auto cursor-pointer absolute md:top-2 md:left-2 top-1.5 left-1/2 -translate-x-1/2 md:-translate-x-0">
+        <img src="/assets/light-dark-mode.jpg" alt="settings icon" class="transition-colors duration-200 rounded-lg invert-0 dark:invert">
     </button>
 
-    <div class="createAccountForm w-4/5 max-w-[600px] md:max-h-[calc(100dvh-50px)] min-h-[calc(100dvh-60px)] md:min-h-[calc(100dvh-30px)] mx-auto mt-13 md:mt-3 -mg-3 p-4 md:p-6 bg-white border-2 border-gray-600 rounded-lg">
-        <div class="title bg-gray-300 -mx-4 -mt-4 px-4 pt-2 pb-2 md:-mx-6 md:-mt-6 md:px-6 md:pt-5 rounded-t-lg">
-            <h1 id="websiteTitle" class="text-5xl font-bold text-center md:-mt-2">VibeNest</h1>
-            <p id="website" class="text-base text-gray-600 text-center">SOCIAL NETWORK</p>
+    <div class="createAccountForm transition-colors duration-200 w-4/5 max-w-[600px] md:max-h-[calc(100dvh-50px)] min-h-[calc(100dvh-90px)] md:min-h-[calc(100dvh-30px)] mx-auto mt-15 md:mt-3 -mg-3 p-4 md:p-6 bg-white dark:bg-[rgb(50,50,50)] border-2 border-gray-600 rounded-lg">
+        <div class="title transition-colors duration-200 bg-gray-300 dark:bg-[rgb(30,30,30)] -mx-4 -mt-4 px-4 pt-2 pb-2 md:-mx-6 md:-mt-6 md:px-6 md:pt-5 rounded-t-lg">
+            <h1 id="websiteTitle" class="text-black transition-colors duration-200 text-5xl font-bold text-center md:-mt-2 dark:text-white">VibeNest</h1>
+            <p id="website" class="transition-colors duration-200 text-base text-gray-600 text-center dark:text-gray-400">SOCIAL NETWORK</p>
         </div>
 
-        <h2 id="formTitle" class="text-2xl font-bold mt-4 md:mt-0">Create Account</h2>
-        <p id="statement" class="text-gray-600 md:pb-2 pb-4">Join VibeNest and connect with friends.</p>
+        <h2 id="formTitle" class="text-black transition-colors duration-200 text-2xl font-bold mt-4 md:mt-0 dark:text-gray-200">Create Account</h2>
+        <p id="statement" class="transition-colors duration-200 text-gray-600 md:pb-2 pb-4 dark:text-gray-400">Join VibeNest and connect with friends.</p>
         <form class="accountForm" id="signup-form">
             <div class="flex flex-col md:flex-row gap-3">
-                <div class="formGroup flex-1">
-                    <label for="firstName" id="firstNameLabel" class="font-bold">First Name</label>
-                    <input required id="firstName" type="text" placeholder="Enter your first name" class="border-2 border-gray-400 rounded-sm p-2 w-full max-w-[700px]">
+                <div class="flex-1 flex flex-col">
+                    <label for="firstName" id="firstNameLabel" class="text-black transition-colors duration-200 font-bold dark:text-gray-200">First Name</label>
+                    <input required id="firstName" type="text" placeholder="Enter your first name" class="transition-colors duration-200 dark:placeholder:text-gray-400 border-2 border-gray-400 rounded-sm p-2 w-full max-w-[700px]">
                 </div>
-                <div class="formGroup flex-1">
-                    <label for="lastName" id="lastNameLabel" class="font-bold">Last Name</label>
-                    <input required id="lastName" type="text" placeholder="Enter your last name" class="border-2 border-gray-400 rounded-sm p-2 w-full max-w-[700px]">
+                <div class="flex-1 flex flex-col">
+                    <label for="lastName" id="lastNameLabel" class="text-black transition-colors duration-200 font-bold dark:text-gray-200">Last Name</label>
+                    <input required id="lastName" type="text" placeholder="Enter your last name" class="transition-colors duration-200 dark:placeholder:text-gray-400 border-2 border-gray-400 rounded-sm p-2 w-full max-w-[700px]">
                 </div>
             </div>
             
-            <div class="column">
-                <div class="formGroup mt-2">
-                    <label for="email" id="emailLabel" class="font-bold">Email</label>
-                    <input required id="email" type="email" placeholder="Enter your email" class="border-2 border-gray-400 rounded-sm p-2">
+            <div class="flex flex-col gap-4 flex-wrap">
+                <div class="flex flex-col mt-2">
+                    <label for="email" id="emailLabel" class="text-black transition-colors duration-200 font-bold dark:text-gray-200">Email</label>
+                    <input required id="email" type="email" placeholder="Enter your email" class="transition-colors duration-200 dark:placeholder:text-gray-400 border-2 border-gray-400 rounded-sm p-2">
                 </div>
-                <div class="formGroup md:-mt-3">
-                    <label for="password" id="passwordLabel" class="font-bold">Password</label>
-                    <input required id="password" type="password" placeholder="Enter your password" class="border-2 border-gray-400 rounded-sm p-2">
+                <div class="flex flex-col md:-mt-3">
+                    <label for="password" id="passwordLabel" class="text-black transition-colors duration-200 font-bold dark:text-gray-200">Password</label>
+                    <input required id="password" type="password" placeholder="Enter your password" class="transition-colors duration-200 dark:placeholder:text-gray-400 border-2 border-gray-400 rounded-sm p-2">
                 </div>
-                <p class="text-xs text-gray-500 md:-mt-4">Password must be at least 8 characters and include a capital letter, a number, and a special character.</p>
-                <div class="formGroup">
-                    <label for="confirmPassword" id="confirmPasswordLabel" class="font-bold md:-mt-3">Confirm Password</label>
-                    <input required id="confirmPassword" type="password" placeholder="Confirm your password" class="border-2 border-gray-400 rounded-sm p-2">
+                <p class="text-xs text-gray-500 md:-mt-4 dark:text-gray-400 transition-colors duration-200">Password must be at least 8 characters and include a capital letter, a number, and a special character.</p>
+                <div class="flex flex-col">
+                    <label for="confirmPassword" id="confirmPasswordLabel" class="text-black transition-colors duration-200 font-bold dark:text-gray-200 md:-mt-3">Confirm Password</label>
+                    <input required id="confirmPassword" type="password" placeholder="Confirm your password" class="transition-colors duration-200 dark:placeholder:text-gray-400 border-2 border-gray-400 rounded-sm p-2">
                 </div>
-                <button type="submit" id="createAccountButton" class="cursor-pointer p-2 bg-gray-300 border-2 border-gray-500 rounded-sm font-bold">Create Account</button>
+                <button type="submit" id="createAccountButton" class="text-black transition-colors duration-200 dark:bg-[rgb(30,30,30)] dark:border-[rgb(70,70,70)] dark:text-gray-200 cursor-pointer p-2 bg-gray-300 border-2 border-gray-500 rounded-sm font-bold">Create Account</button>
             </div>
 
-            <hr class="m-3 mt-5 w-full mx-auto">
+            <hr class="m-3 mt-5 w-full mx-auto dark:border-gray-400 transition-colors duration-200">
             <div class="link flex flex-col justify-center items-center md:flex-row md:gap-5 mt-4">
-                <p>Already have an account?</p>
+                <p class="text-black dark:text-gray-200 transition-colors duration-200">Already have an account?</p>
                 <a href="/" class="underline text-blue-600">Log In</a>
             </div>
         </form>

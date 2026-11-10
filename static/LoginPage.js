@@ -33,3 +33,15 @@ form.onsubmit = async function(event) {
         alert("Cannot connect to the server");
     }
 };
+
+// Add toggle for light/dark mode button
+let lightDarkMode = document.getElementById("lightDarkModeButton");
+lightDarkMode.addEventListener("click", () => {
+    document.documentElement.classList.toggle("dark");
+
+    if (document.documentElement.classList.contains("dark")) {
+        localStorage.setItem("theme", "dark");
+    } else {
+        localStorage.setItem("theme", "light");
+    }
+});
