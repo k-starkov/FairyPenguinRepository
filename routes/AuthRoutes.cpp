@@ -1,15 +1,15 @@
 /************************************************************
-    ABSTRACT: UserRoutes.cpp
+    ABSTRACT: AuthRoutes.cpp
  
     DESCRIPTION:
 
-    This implementation file contains the definitions for the user-related routes.
+    This implementation file contains the definitions for the use authentication related routes.
 
 
 *************************************************************
     RESPONSIBILITIES:
-        createUserBlueprint:        A Crow Blueprint function that creates a user route blueprint.
-        userBlueprint:              A Crow Blueprint that holds all user-related routes.
+        createAuthBlueprint():      A Crow Blueprint function that creates a user authentication route blueprint.
+        authBlueprint("user"):      A Crow Blueprint that holds all user authentication related routes.
 
         ROUTE(/register):           POST Route that handles user registration.
                                         - Accepts a POST request with user registration data in JSON format.
@@ -28,15 +28,6 @@
                                         - Returns 400 is it could not successfully authenticate the user.
                                         - Returns a 200 response with the authenticated user's JSON data on success.
 
-        ROUTE(/profile/<int>):      GET Route that gets a user's profile by user ID.
-                                        - Accepts a GET request with the user ID as a URL parameter.
-                                        - Returns a 404 response if the user is not found.
-                                        - Returns a 200 response with the user's JSON data on success.
-
-        ROUTE(/profile/update_bio)  POST Route that lets a user update their bio.
-                                        NOTE: Very cookie cutter at this point.
-                                    
-
 **************************************************************
 REVISION HISTORY ABSTRACT
 
@@ -45,14 +36,19 @@ PROGRAMMER: Kristofer Starkov
             Implemented CROW_BP_ROUTE's for user registration login, and profile.
             Added an route to upload a user bio.
 
+PROGRAMMER: Kristofer Starkov
+9NOV2026:   Renamed from UserRoutes.cpp to AuthRoutes.cpp
+            Further modularization: This class will handle authenticating a user.
+            Moved /update_bio and /profile/<int> to ProfileRoutes.cpp
+            
 *************************************************************/
-#include "UserRoutes.hpp"
+#include "AuthRoutes.hpp"
 #include "models/User.hpp"
 
-crow::Blueprint createUserBlueprint() {
-    crow::Blueprint userBlueprint("user");
+crow::Blueprint createAuthBlueprint() {
+    crow::Blueprint authBlueprint("user");
 
-    CROW_BP_ROUTE(userBlueprint, "/register").methods(crow::HTTPMethod::POST)([](const crow::request& req, crow::response& res) {
+    CROW_BP_ROUTE(authBlueprint, "/register").methods(crow::HTTPMethod::POST)([](const crow::request& req, crow::response& res) {
         auto jsonData = crow::json::load(req.body);
         if (!jsonData || !jsonData.has("email_address")
                  || !jsonData.has("password_hash") || !jsonData.has("given_name") || !jsonData.has("surname")) {
@@ -81,7 +77,7 @@ crow::Blueprint createUserBlueprint() {
         res.end();
     });
 
-    CROW_BP_ROUTE(userBlueprint, "/login").methods(crow::HTTPMethod::POST)([](const crow::request& req, crow::response& res) {
+    CROW_BP_ROUTE(authBlueprint, "/login").methods(crow::HTTPMethod::POST)([](const crow::request& req, crow::response& res) {
         auto jsonData = crow::json::load(req.body);
         if (!jsonData || !jsonData.has("email_address") || !jsonData.has("password_hash")) {
             res.code = 400;
@@ -107,51 +103,5 @@ crow::Blueprint createUserBlueprint() {
         res.end();
     });
 
-    CROW_BP_ROUTE(userBlueprint, "/profile/<int>").methods(crow::HTTPMethod::GET)([](const crow::request& req, crow::response& res, int userID) {
-        User user = User::getUserByID(userID);
-        if (user.getUserID() == 0) {
-            res.code = 404;
-            res.write("User not found.");
-            res.end();
-            return;
-        }
-        res.code = 200;
-        res.write(user.toJSON().dump());
-        res.end();
-    });
-
-    CROW_BP_ROUTE(userBlueprint, "/profile/update_bio").methods(crow::HTTPMethod::POST)([](const crow::request& req, crow::response& res) {
-        auto jsonData = crow::json::load(req.body);
-        if (!jsonData || !jsonData.has("userID") || !jsonData.has("user_bio")) {
-            res.code = 400;
-            res.write("Missing information.");
-            res.end();
-            return;
-        }
-
-        unsigned int userID = jsonData["userID"].u();
-        std::string newBio = jsonData["user_bio"].s();
-
-        User user = User::getUserByID(userID);
-        if (user.getUserID() == 0) {
-            res.code = 404;
-            res.write("User not found.");
-            res.end();
-            return;
-        }
-
-        user.setUserBio(newBio);
-        if (!user.saveToDatabase()) {
-            res.code = 500;
-            res.write("Failed to update bio in database.");
-            res.end();
-            return;
-        }
-
-        res.code = 200;
-        res.write("Bio updated successfully.");
-        res.end();
-    });
-
-    return userBlueprint;
+       return authBlueprint;
 }

@@ -14,7 +14,7 @@
 
         crow::mustache          - Sets the /templates folder as the base for our .html files
 
-        CROW_ROUTE("/")         - Renders our landing page ("LoginPage.html")
+        CROW_ROUTE("/")         - Redirects to "/login", our landing page ("LoginPage.html")
 
         CROW_ROUTE("/register") - Renders the Create Account page
 
@@ -62,17 +62,27 @@ PROGRAMMER: Kristofer Starkov
                 - Added CROW_ROUTE static mustache to serve/render .html files.
                 - Moved and replaced CROW_ROUTE definitions with CROW_BP_ROUTE to UserRoutes.hpp
 
+PROGRAMMER: Kristofer Starkov
+9NOV2026:   Added a redirect route from "/" to "/login"
+            Registered ProfileRoutes blueprint, and refactored #include paths.
+
 *************************************************************/
 
 #include <crow.h>
-#include "routes/UserRoutes.hpp"
+#include "routes/AuthRoutes.hpp"
+#include "routes/ProfileRoutes.hpp"
 
 int main() {
     crow::SimpleApp app;
 
     crow::mustache::set_global_base("templates");
 
-    CROW_ROUTE(app, "/")([]() {
+    CROW_ROUTE(app, "/")([](crow::response& res){
+        res.redirect("/login");
+        res.end();
+    });
+
+    CROW_ROUTE(app, "/login")([]() {
         auto page = crow::mustache::load("LoginPage.html");
         return page.render();
     });
@@ -92,8 +102,10 @@ int main() {
         return page.render();
     });
     
-    crow::Blueprint userBlueprint = createUserBlueprint();
-    app.register_blueprint(userBlueprint);
+    crow::Blueprint authBlueprint = createAuthBlueprint();
+    crow::Blueprint profileBlueprint = createProfileBlueprint();
+    app.register_blueprint(authBlueprint);
+    app.register_blueprint(profileBlueprint);
 
     app.bindaddr("0.0.0.0").port(18080).multithreaded().run();
 }

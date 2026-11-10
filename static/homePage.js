@@ -16,7 +16,6 @@
 
         ("logoutButton")        - When the logout button is clicked, it deletes the loggedInUserID from local storage,
                                   and redirects back to the LoginPage.html.
-        
 
 **************************************************************
 REVISION HISTORY ABSTRACT
@@ -27,18 +26,21 @@ PROGRAMMER: Kristofer Starkov
             Renamed "exitButton" to "logoutButton" for a more intuitive UI,
             clearing up confusion between closing the app and logging out of an account.
 
+9NOV2026:   Updated redirect to /login upon logout.
+            Updated endpoints to reflect ProfileRoutes.hpp endpoints
+
 *************************************************************/
 document.addEventListener("DOMContentLoaded", async function() {
     let userID = localStorage.getItem("loggedInUserId");
 
     if(!userID) {
         alert("Please log in first!");
-        window.location.href = "LoginPage.html";
+        window.location.href = "/login";
         return;
     }
 
     try {
-        let response = await fetch(`/user/profile/${userID}`)
+        let response = await fetch(`/profile/${userID}`)
 
         if (response.ok) {
             let user = await response.json();
@@ -59,7 +61,7 @@ document.addEventListener("DOMContentLoaded", async function() {
         let activeUserID = localStorage.getItem("loggedInUserID");
 
         try {
-            let response = await fetch('/user/profile/update_bio', {
+            let response = await fetch('/profile/update_bio', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -89,5 +91,5 @@ document.addEventListener("DOMContentLoaded", async function() {
 
 document.getElementById("logoutButton").onclick = function() {
     localStorage.removeItem("loggedInUserId");
-    window.location.href = "LoginPage.html"
+    window.location.href = "/login"
 }
