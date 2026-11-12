@@ -5,6 +5,10 @@
 
 #         Sets up the system architecture, build configuration
 
+# PROGRAMMER: Rishi Kathram
+# 11NOV2026:  Added SessionManager files and OpenSSL
+#             dependency for session token generation.
+
 # # *************************************************************
 #     RESPONSIBILITIES:
 #         This file builds the application and tells the compiler where to 
@@ -46,6 +50,7 @@ FetchContent_MakeAvailable(Crow)
 # Find dependencies inside the Ubuntu container
 find_package(Threads REQUIRED)
 find_package(Boost REQUIRED)
+find_package(OpenSSL REQUIRED)
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(MYSQL_CLIENT REQUIRED mysqlclient)
@@ -57,6 +62,8 @@ add_executable(${PROJECT_NAME}
     models/User.cpp
     routes/AuthRoutes.cpp
     routes/ProfileRoutes.cpp
+    auth/SessionManager.cpp
+    auth/SessionManager.hpp
 )
 
 # expose the header paths for compilation
@@ -71,4 +78,5 @@ target_link_libraries(${PROJECT_NAME}
     Threads::Threads
     ${MYSQL_CLIENT_LIBRARIES}
     mysqlcppconn
+    OpenSSL::Crypto
 )
