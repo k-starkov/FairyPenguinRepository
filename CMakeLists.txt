@@ -5,10 +5,6 @@
 
 #         Sets up the system architecture, build configuration
 
-# PROGRAMMER: Rishi Kathram
-# 11NOV2026:  Added SessionManager files and OpenSSL
-#             dependency for session token generation.
-
 # # *************************************************************
 #     RESPONSIBILITIES:
 #         This file builds the application and tells the compiler where to 
@@ -27,6 +23,17 @@
 
 # PROGRAMMER: Kristofer Starkov
 # 8NOV2026:   Updated the add_executable() to include the new paths and class files.
+
+# PROGRAMMER: Rishi Kathram
+# 11NOV2026:  Added SessionManager and Friendship files
+#             to the add_executable() configuration.
+#             Added OpenSSL dependency for session
+#             token generation.
+
+# PROGRAMMER: Rishi Kathram
+# 11NOV2026:  Added MessageController.cpp and
+#             MessageController.hpp to the
+#             backend build configuration.
 
 # # *************************************************************
 cmake_minimum_required(VERSION 3.14)
@@ -64,6 +71,13 @@ add_executable(${PROJECT_NAME}
     routes/ProfileRoutes.cpp
     auth/SessionManager.cpp
     auth/SessionManager.hpp
+    models/Friendship.cpp
+    models/Friendship.hpp
+    routes/FriendshipRoutes.cpp
+    routes/FriendshipRoutes.hpp
+    MessageController.cpp
+    MessageController.hpp
+
 )
 
 # expose the header paths for compilation
