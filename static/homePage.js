@@ -32,6 +32,9 @@ PROGRAMMER: Kristofer Starkov
 PROGRAMMER: Mary Kemner
 13NOV2026:  Added drag and drop functionality to the profile picture area.
 
+PROGRAMMER: Rishi Kathram
+15NOV2026:  Fixed Small Bugs.
+
 *************************************************************/
 document.addEventListener("DOMContentLoaded", async function() {
     let userID = localStorage.getItem("loggedInUserId");
@@ -51,9 +54,11 @@ document.addEventListener("DOMContentLoaded", async function() {
             document.getElementById("loggedInUserName").innerText = user.display_name || "No Name";
             document.getElementById("loggedInUserBio").value = user.user_bio || "";
 
-            if (user.profile_pic) {
-                document.getElementById("loggedInUserProfilePic").src = user.profile_picture;
-            }
+            if (user.profile_picture) {
+                const pfp = document.getElementById("loggedInUserProfilePic");
+                pfp.src = user.profile_picture.replace("./", "/");
+                pfp.classList.remove("hidden");
+}
         }
     } catch (error) {
         console.error("Error loading user profile details:", error);
@@ -92,17 +97,16 @@ document.addEventListener("DOMContentLoaded", async function() {
     };
 
     let selectedFile = null;
-    window.onload = (event) => {
+     {
         console.log("page is fully loaded");
         const imageArea = document.getElementById("dragAndDrop");
 
-        dragAndDrop.addEventListener("dragover", (e) => {
-            e.preventDefault();
-            e.dataTransfer.clearData();
+        imageArea.addEventListener("dragover", (e) => {
+            e.preventDefault();           
             e.dataTransfer.dropEffect = "copy";
         });
 
-        dragAndDrop.addEventListener("drop", (e) => {
+        imageArea.addEventListener("drop", (e) => {
             e.preventDefault();
             const items = Array.from(e.dataTransfer.items);
             if (items.length === 0) {
@@ -134,9 +138,13 @@ document.addEventListener("DOMContentLoaded", async function() {
     };
 
     document.getElementById("uploadPfpButton").onclick = async function() {
+            if (!selectedFile) {
+        alert("Please select an image first.");
+        return;
+    }
         pfpImage = document.getElementById("loggedInUserProfilePic");
         let updatedPFP = pfpImage.src;
-        let activeUserID = localStorage.getItem("loggedInUserID");
+        let activeUserID = localStorage.getItem("loggedInUserId");
 
         const formData = new FormData();
         formData.append("userID", activeUserID);
@@ -149,11 +157,7 @@ document.addEventListener("DOMContentLoaded", async function() {
             });
 
             let statusMsg = document.getElementById("pfpStatusMessage");
-            if (response.ok) {
-                const data = await response.json();
-                if (data.profile_picture) {
-                    pfpImage.src = data.profile_picture;
-                }
+            if (response.ok) {                
                 selectedFile = null;
                 statusMsg.style.color = "green";
                 statusMsg.innerText = "Profile picture updated!";

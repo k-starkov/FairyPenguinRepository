@@ -16,7 +16,11 @@
         ROUTE(/update_bio):             POST Route that lets a user update their bio.
                                         NOTE: Very cookie cutter at this point.
 
-        ROUTE(/upload_profile_pic):     TBA: Future Route for uploading a profile picture.
+        ROUTE(/upload_profile_pic):     POST Route that uploads a user's profile picture
+                                        and saves the image path in the MySQL database.
+
+        Database:                       Connects to MySQL to update the user's
+                                        profile picture using a prepared statement.
 
 **************************************************************
 REVISION HISTORY ABSTRACT
@@ -29,11 +33,20 @@ PROGRAMMER: Kristofer Starkov
 PROGRAMMER: Mary Kemner
 13NOV2026:  Added a route to upload a profile picture.
 
+PROGRAMMER: Rishi Kathram
+15NOV2026:  Fixed the profile picture upload route.
+            Added database connection and prepared statement
+            to update the user's profile picture path.
+
 *************************************************************/
 #include "ProfileRoutes.hpp"
 #include "models/User.hpp"
 #include <filesystem>
 #include <fstream>
+#include "database/Database.hpp"
+#include <cppconn/prepared_statement.h>
+
+namespace fs = std::filesystem;
 
 crow::Blueprint createProfileBlueprint() {
     crow::Blueprint profileBlueprint("profile");
@@ -135,14 +148,29 @@ crow::Blueprint createProfileBlueprint() {
         outFile.write(picIterator->second.body.data(), picIterator->second.body.size());
         outFile.close();
 
-        user.setProfilePicture(filePath);
-        if (!user.saveToDatabase()) {
+        
+        try {
+            Database db;
+            auto conn = db.getConnection();
+
+            auto stmt = conn->prepareStatement(
+                "UPDATE user_profile SET profile_picture = ? WHERE userID = ?"
+            );
+
+            stmt->setString(1, filePath);
+            stmt->setUInt(2, userID);
+            stmt->executeUpdate();
+
+            delete stmt;
+
+        } catch (const sql::SQLException& e) {
             fs::remove(filePath);
             res.code = 500;
-            res.write("Failed to update profile picture in database.");
+            res.write("Database update failed.");
             res.end();
             return;
         }
+
 
         res.code = 200;
         res.write("Profile picture updated successfully.");
