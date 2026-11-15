@@ -89,7 +89,21 @@ document.addEventListener("DOMContentLoaded", async function() {
     };
 });
 
-document.getElementById("logoutButton").onclick = function() {
-    localStorage.removeItem("loggedInUserId");
-    window.location.href = "/login"
-}
+
+document.getElementById("logoutButton").onclick = async function() {
+    try {
+        const response = await fetch("/user/logout", {
+            method: "POST"
+        });
+
+        if (response.ok) {
+            localStorage.removeItem("loggedInUserId");
+            window.location.href = "/login";
+        } else {
+            alert("Logout failed. Please try again.");
+        }
+    } catch (error) {
+        console.error("Logout error:", error);
+        alert("Could not log out. Please try again.");
+    }
+};
