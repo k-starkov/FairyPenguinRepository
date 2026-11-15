@@ -29,6 +29,9 @@ PROGRAMMER: Kristofer Starkov
 9NOV2026:   Updated redirect to /login upon logout.
             Updated endpoints to reflect ProfileRoutes.hpp endpoints
 
+PROGRAMMER: Mary Kemner
+13NOV2026:  Added drag and drop functionality to the profile picture area.
+
 *************************************************************/
 document.addEventListener("DOMContentLoaded", async function() {
     let userID = localStorage.getItem("loggedInUserId");
@@ -81,6 +84,84 @@ document.addEventListener("DOMContentLoaded", async function() {
             } else {
                 statusMsg.style.color = "red";
                 statusMsg.innerText = "Error updating bio.";
+                statusMsg.style.display = "inline";
+            }
+        } catch (error) {
+            console.error("Fetch operation failed completely inside browser:", error);
+        }
+    };
+
+    let selectedFile = null;
+    window.onload = (event) => {
+        console.log("page is fully loaded");
+        const imageArea = document.getElementById("dragAndDrop");
+
+        dragAndDrop.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            e.dataTransfer.clearData();
+            e.dataTransfer.dropEffect = "copy";
+        });
+
+        dragAndDrop.addEventListener("drop", (e) => {
+            e.preventDefault();
+            const items = Array.from(e.dataTransfer.items);
+            if (items.length === 0) {
+                return;
+            }
+
+            items.forEach((item, i) => {
+                if (item.kind === "file") {
+                    const file = item.getAsFile();
+
+                    if (!file.type.startsWith("image/")) {
+                        alert("Please drop an image file.");
+                        return;
+                    }
+
+                    selectedFile = file;
+
+                    const pfp = document.getElementById("loggedInUserProfilePic");
+                    pfp.src = URL.createObjectURL(file);
+                    pfp.alt = file.name;
+                    pfp.classList.remove("hidden");
+
+                    const saveButton = document.getElementById("uploadPfpButton");
+
+                    imageArea.insertBefore(pfp, saveButton);
+                }
+            });
+        });
+    };
+
+    document.getElementById("uploadPfpButton").onclick = async function() {
+        pfpImage = document.getElementById("loggedInUserProfilePic");
+        let updatedPFP = pfpImage.src;
+        let activeUserID = localStorage.getItem("loggedInUserID");
+
+        const formData = new FormData();
+        formData.append("userID", activeUserID);
+        formData.append("profile_picture", selectedFile);
+
+        try {
+            let response = await fetch('/profile/upload_profile_pic', {
+                method: 'POST',
+                body: formData
+            });
+
+            let statusMsg = document.getElementById("pfpStatusMessage");
+            if (response.ok) {
+                const data = await response.json();
+                if (data.profile_picture) {
+                    pfpImage.src = data.profile_picture;
+                }
+                selectedFile = null;
+                statusMsg.style.color = "green";
+                statusMsg.innerText = "Profile picture updated!";
+                statusMsg.style.display = "inline";
+                setTimeout(() => statusMsg.style.display = "none", 3000);
+            } else {
+                statusMsg.style.color = "red";
+                statusMsg.innerText = "Error updating profile picture.";
                 statusMsg.style.display = "inline";
             }
         } catch (error) {

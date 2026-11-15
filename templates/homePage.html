@@ -30,6 +30,10 @@ PROGRAMMER: Kristofer Starkov
 8NOV2026:   Updated the file paths. Added a bio textbox for user to update bio.
             Removed a redundant script.js path that does not exist.
 
+PROGRAMMER: Mary Kemner
+15NOV2026:  Updated stylization of the home page to be more visually appealing.
+            Added drag and drop section for user profile picture.
+
 ---------------------------------------------------------------------->
 
 <!DOCTYPE html>
@@ -38,63 +42,80 @@ PROGRAMMER: Kristofer Starkov
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Home Page</title>
-    <link rel="stylesheet" href="../static/styles.css">
+    <link rel="stylesheet" href="../static/output.css">
   </head>
 
-  <body>
-    <div class="settingsBar">
-            <button type="button" id="settingsButton">
-                <img src="../assets/settings-icon.jpg" alt="settings icon">
+  <body class="bg-[rgb(235,235,235)]">
+    <div class="bg-[#aaaaaa] w-full max-w-full h-[2.5em] flex items-center px-[1em] m-0 justify-between gap-[0.5em]">
+            <button type="button" id="settingsButton" class="w-[2em] h-auto cursor-pointer">
+                <img src="../assets/settings-icon.jpg" alt="settings icon" class="rounded-lg">
             </button>
-            <div class="searchContainer">
-                <input type="text" placeholder="John Doe" id="searchUsersBar">
-                <button type="button" id="searchButton">Search</button>
+            <div class="searchContainer flex flex-row items-center gap-2">
+                <input type="text" placeholder="John Doe" id="searchUsersBar" class="border-2 border-gray-600 rounded-lg px-2 bg-white w-75">
+                <button type="button" id="searchButton" class="border-2 border-gray-600 rounded-lg px-2 bg-gray-300 w-20 cursor-pointer">Search</button>
             </div>
-            <button type="button" id="logoutButton">
-                <img src="../assets/exit-removebg-preview.png" alt="exit icon">
+            <button type="button" id="logoutButton" class="w-[2em] h-[2em] cursor-pointer">
+                <img src="../assets/exit-icon.png" alt="exit icon" class="rounded-lg w-[2em] h-[2em]">
             </button>
     </div>
-    <div class="homePage">
-        <div class="userProfile column">
-            <img src="" alt="user profile" id="loggedInUserProfilePic">
-            <h4 id="loggedInUserName">User Name</h4>
-            <div class="userBio">
-                <p>Bio</p>
-                <textarea id="loggedInUserBio" rows="4" cols="30" placeholder="Write something about yourself..."></textarea>
-                <button type="button" id="saveBioButton">Save Bio</button>
-                <span id="bioStatusMessage" style="color: green; display: none;">Bio updated!</span>
+
+    <div class="homePage grid gap-3 md:grid-cols-2 lg:grid-cols-4 min-h-[calc(100vh-2.5em)] p-3">
+        <div class="userProfile bg-white flex flex-col items-center border-2 border-gray-600 rounded-lg block text-center md:col-span-2 lg:col-span-1">
+            <div id="dragAndDrop" class="relative border-1 max-w-fill w-[10em] h-[10em] mt-[2em] rounded-lg mx-auto border-[0.2em] border-solid border-gray-600">
+                <img src="" alt="user profile" id="loggedInUserProfilePic" class="z-10 max-h-full min-h-0 absolute hidden object-cover w-[10em] h-[10em] rounded-sm">
+                <p id="defaultText" class="mt-10 relative z-0">Drag and drop a new profile picture here</p>
+                <div class="flex flex-row gap-6 mt-10 absolute">
+                    <button type="button" id="uploadPfpButton" class="z-20 border-1 rounded-lg cursor-pointer mt-auto block bg-gray-300">Save PFP</button>
+                </div>
+            </div>
+            <span id="pfpStatusMessage" class="text-green hidden -mb-[1em]">Profile picture updated!</span>
+            <h4 id="loggedInUserName" class="text-3xl mb-10 mt-[1em]">User Name</h4>
+            <div class="userBio items-start text-left flex flex-col border-2 border-gray-600 rounded-lg">
+                <p class="text-2xl px-4 py-2">Bio</p>
+                <textarea id="loggedInUserBio" rows="4" cols="30" placeholder="Write something about yourself..." class="border-1 border-gray-600 rounded-lg p-2 w-[90%] mx-auto"></textarea>
+                <button type="button" id="saveBioButton" class="cursor-pointer rounded-lg text-lg mx-4 my-2 cursor-pointer bg-gray-300 border-1 border-gray-600">Save Bio</button>
+                <span id="bioStatusMessage" class="text-green hidden mx-4">Bio updated!</span>
             </div>
         </div>
 
-        <div class="newsFeed column">
-            <article class="newsPost">
-                <header class="postHeader row">
-                    <img src="" alt="post author image">
-                    <h4 id="postAuthorName">Author Name</h4>
+        <div class="newsFeed bg-white flex flex-col items-center border-2 border-gray-600 rounded-lg block text-center shadow-lg md:col-span-2 lg:col-span-2">
+            <article class="newsPost border-2 border-gray-600 rounded-lg p-4 mt-[2em] ml-[2em] mr-[2em] w-[90%] h-auto">
+                <header class="postHeader flex flex-row items-center gap-4 mb-4">
+                    <img src="" alt="post author image" id="postAuthorImage" class="w-[3em] h-[3em] rounded-lg border-1 border-gray-600">
+                    <h4 id="postAuthorName" class="font-bold">Author Name</h4>
                 </header>
 
                 <div class="postContent">
                     <figure>
-                        <img src="" alt="post image" id="postImage">
-                        <figcaption id="postCaption">Caption</figcaption>
+                        <img src="" alt="post image" id="postImage" class="w-full h-[15em] rounded-lg border-1 border-gray-600">
+                        <figcaption id="postCaption" class="items-start text-left my-2">Caption</figcaption>
                     </figure>
                 </div>
 
                 <footer class="postInteractions">
-                    <button type="button" id="likeButton">Like</button>
-                    <button type="button" id="commentButton">Comment</button>
+                    <input type="text" id="comment" placeholder="Write a comment..." class="border-1 border-gray-600 rounded-lg px-2 w-[74%] mb-2">
+                    <button type="button" id="commentButton" class="border-1 border-gray-600 rounded-lg px-2 bg-gray-300 cursor-pointer">Comment</button>
+                    <button type="button" id="likeButton" class="border-1 border-gray-600 rounded-lg px-2 bg-gray-300 cursor-pointer">Like</button>
                 </footer>
             </article>
-            <button type="button" id="createPostButton">Create Post</button>
+            <div class="createPostSection border-2 border-gray-600 rounded-lg mt-4 w-[90%] min-h-[5em] p-4 flex flex-row items-center">
+                <div class="postPhoto">
+                    <img src="" alt="user post image" id="userPostImage" class="w-[5em] h-[3em] rounded-lg border-1 border-gray-600 border-dotted mr-1">
+                </div>
+                <input type="text" id="postInfo" placeholder="What's on your mind?" class="border-1 border-gray-600 rounded-lg px-2 w-[66%]">
+                <button type="button" id="createPostButton" class="border-1 border-gray-600 rounded-lg px-2 bg-gray-300 cursor-pointer ml-1">Create Post</button>
+            </div>
         </div>
-        <a href="MessageSystem.html">Open Messages</a>
-        <div class="friendsList">
-            <h3 id="friendsTitle">Friends List</h3>
+        
+        <div class="friendsList px-5 bg-white flex flex-col items-center border-2 border-gray-600 rounded-lg block text-center shadow-lg md:col-span-2 lg:col-span-1">
+            <h3 id="friendsTitle" class="font-bold text-2xl mt-6">Friends List</h3>
             <ul id="friendsList">
-                <li>Friend 1</li>
-                <li>Friend 2</li>
-                <li>Friend 3</li>
+                <li class="mt-5 border-1 border-gray-600 rounded-lg w-70 p-2 bg-gray-200">Friend 1</li>
+                <li class="mt-5 border-1 border-gray-600 rounded-lg w-70 p-2 bg-gray-200">Friend 2</li>
+                <li class="mt-5 border-1 border-gray-600 rounded-lg w-70 p-2 bg-gray-200">Friend 3</li>
             </ul>
+            <hr class="w-full mt-8 border-gray-600">
+            <a href="MessageSystem.html" class="mt-5 text-blue-500 underline">Open Messages</a>
         </div>
     </div>
     <script src="/static/homePage.js"></script>
