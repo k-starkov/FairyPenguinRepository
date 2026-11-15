@@ -1,6 +1,6 @@
 /************************************************************
     ABSTRACT: AuthRoutes.cpp
- 
+
     DESCRIPTION:
 
     This implementation file contains the definitions for the use authentication related routes.
@@ -28,6 +28,12 @@
                                         - Returns 400 is it could not successfully authenticate the user.
                                         - Returns a 200 response with the authenticated user's JSON data on success.
 
+        ROUTE(/logout):             POST Route that handles user logout.
+                                        - Reads the session token from the request cookie.
+                                        - Removes the session using SessionManager.
+                                        - Clears the session cookie.
+                                        - Returns a 200 response after logout.
+
 **************************************************************
 REVISION HISTORY ABSTRACT
 
@@ -40,10 +46,17 @@ PROGRAMMER: Kristofer Starkov
 9NOV2026:   Renamed from UserRoutes.cpp to AuthRoutes.cpp
             Further modularization: This class will handle authenticating a user.
             Moved /update_bio and /profile/<int> to ProfileRoutes.cpp
-            
+
+PROGRAMMER: Rishi Kathram
+11NOV2026:  Added session token creation during successful login
+            using SessionManager.
+            Added a logout route to remove the user session
+            and clear the session cookie.
+
 *************************************************************/
 #include "AuthRoutes.hpp"
 #include "models/User.hpp"
+#include "auth/SessionManager.hpp"
 
 crow::Blueprint createAuthBlueprint() {
     crow::Blueprint authBlueprint("user");
@@ -64,7 +77,7 @@ crow::Blueprint createAuthBlueprint() {
         std::string surname = jsonData["surname"].s();
 
         User newUser(email, password, givenName, surname);
-        
+
         if (!newUser.createNewAccount()) {
             res.code = 400;
             res.write("Error saving profile details.");
@@ -98,10 +111,73 @@ crow::Blueprint createAuthBlueprint() {
             return;
         }
 
+
+        std::string token = SessionManager::createSession(
+            authenticatedUser.getUserID()
+        );
+
+        if (token.empty()) {
+            res.code = 500;
+            res.write("Could not create login session.");
+            res.end();
+            return;
+        }
+
+        res.set_header(
+            "Set-Cookie",
+            "session_token=" + token +
+            "; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400"
+        );
+
+
         res.code = 200;
         res.write(authenticatedUser.toJSON().dump());
         res.end();
     });
 
-       return authBlueprint;
+
+    CROW_BP_ROUTE(authBlueprint, "/logout")
+    .methods(crow::HTTPMethod::POST)
+    ([](const crow::request& req) {
+        std::string cookies = req.get_header_value("Cookie");
+        std::string token = "";
+
+        std::string name = "session_token=";
+        size_t start = 0;
+
+        while (start < cookies.size()) {
+            size_t end = cookies.find(';', start);
+
+            if (end == std::string::npos) {
+                end = cookies.size();
+            }
+
+            std::string cookie = cookies.substr(start, end - start);
+            size_t first = cookie.find_first_not_of(' ');
+
+            if (first != std::string::npos) {
+                cookie = cookie.substr(first);
+            }
+
+            if (cookie.compare(0, name.size(), name) == 0) {
+                token = cookie.substr(name.size());
+                break;
+            }
+
+            start = end + 1;
+        }
+
+        SessionManager::removeSession(token);
+
+        crow::response res(200, "Logged out successfully.");
+        res.set_header(
+            "Set-Cookie",
+            "session_token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"
+        );
+
+        return res;
+    });
+
+
+    return authBlueprint;
 }
