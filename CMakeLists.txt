@@ -55,8 +55,10 @@ add_executable(${PROJECT_NAME}
     main.cpp
     database/Database.cpp
     models/User.cpp
+    models/Post.cpp
     routes/AuthRoutes.cpp
     routes/ProfileRoutes.cpp
+    routes/PostRoutes.cpp
 )
 
 # expose the header paths for compilation

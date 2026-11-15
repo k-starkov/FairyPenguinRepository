@@ -71,6 +71,7 @@ PROGRAMMER: Kristofer Starkov
 #include <crow.h>
 #include "routes/AuthRoutes.hpp"
 #include "routes/ProfileRoutes.hpp"
+#include "routes/PostRoutes.hpp"
 
 int main() {
     crow::SimpleApp app;
@@ -102,8 +103,10 @@ int main() {
         return page.render();
     });
     
+    crow::Blueprint postBlueprint = createPostBlueprint();
     crow::Blueprint authBlueprint = createAuthBlueprint();
     crow::Blueprint profileBlueprint = createProfileBlueprint();
+    app.register_blueprint(postBlueprint);
     app.register_blueprint(authBlueprint);
     app.register_blueprint(profileBlueprint);
 
