@@ -1,17 +1,19 @@
+
 <!--------------------------------------------------------------------
     ABSTRACT: MessageSystem.html
 
     DESCRIPTION:
 
-        This file contains the bare structure for the messaging system page.
+        This file contains the structure for the messaging system page.
+        It displays accepted friends and their conversations.
 
 ----------------------------------------------------------------------
 
     RESPONSIBILITIES:
         Sets up the layout and structure of the messaging page.
-        Users can send messages/data to their friends.
-        Contains list of friends on the left and the actual messages
-        on the right.
+        Displays the list of friends on the left.
+        Displays messages on the right.
+        Allows users to send messages to their friends.
 
 ----------------------------------------------------------------------
 REVISION HISTORY ABSTRACT
@@ -23,6 +25,12 @@ PROGRAMMER: Rishi Kathram
 
 PROGRAMMER: Mary Kemner
 26OCT2026:  Added an Abstract to this file.
+
+PROGRAMMER: Rishi Kathram
+11NOV2026:  Connected the messaging page to JavaScript.
+            Added IDs for friends, inbox, and message input.
+            Removed placeholder friends and messages.
+            Added Send button functionality.
 
 ---------------------------------------------------------------------->
 
@@ -39,7 +47,7 @@ PROGRAMMER: Mary Kemner
         .friends {
             width: 30%;
             padding: 20px;
-	    border-right: 1px solid black;
+            border-right: 1px solid black;
         }
 
         .chat {
@@ -52,7 +60,9 @@ PROGRAMMER: Mary Kemner
 <body>
 
     <h1>Fairy Penguin</h1>
-    <a href="homepage.html">Back to Homepage</a>
+
+    <a href="/home">Back to Homepage</a>
+
     <h2>Messaging System</h2>
 
     <hr>
@@ -62,43 +72,39 @@ PROGRAMMER: Mary Kemner
         <div class="friends">
             <h3>All Chats</h3>
 
-            <button>Kristov</button>
-            <br><br>
-
-            <button>Patrik</button>
-            <br><br>
-
-            <button>Andrew</button>
-            <br><br>
-
-            <button>Mary</button>
-	    <br><br>
-	    <button>Rishi</button>
+            <div id="friendsList">
+                Loading friends...
+            </div>
         </div>
 
         <div class="chat">
-            <h3>Kristov</h3>
+            <h3 id="selectedFriend">Select a friend</h3>
 
-	<hr>
+            <hr>
 
             <h3>Inbox</h3>
 
-            <p>Kristov: Hello! Do you remember me?</p>
-
-            <p>You: Hi! Yeah, how are you doing? It's been a long time since we last met.</p>
-
-            <p>Kristov: I've been doing great! How was your vacation?</p>
+            <div id="inbox"></div>
 
             <br>
 
-            <input type="text" placeholder="Text Message..">
+            <input
+                type="text"
+                id="messageInput"
+                placeholder="Text Message.."
+                maxlength="5000"
+            >
 
-            <button>Send</button>
+            <button type="button" onclick="sendMessage()">
+                Send
+            </button>
         </div>
 
     </div>
 
     <hr>
+
+    <script src="/static/MessageSystem.js"></script>
 
 </body>
 </html>

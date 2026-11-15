@@ -24,6 +24,21 @@
 # PROGRAMMER: Kristofer Starkov
 # 8NOV2026:   Updated the add_executable() to include the new paths and class files.
 
+# PROGRAMMER: Rishi Kathram
+# 11NOV2026:  Added SessionManager and Friendship files
+#             to the add_executable() configuration.
+#             Added OpenSSL dependency for session
+#             token generation.
+
+# PROGRAMMER: Rishi Kathram
+# 11NOV2026:  Added MessageController.cpp and
+#             MessageController.hpp to the
+#             backend build configuration.
+
+# PROGRAMMER: Kristofer Starkov
+# 14NOV2026:  Resolved merge conflicts
+#             Removed redundant .hpp file paths from 'build_executable'
+
 # # *************************************************************
 cmake_minimum_required(VERSION 3.14)
 project(VibeNestBackend)
@@ -46,6 +61,7 @@ FetchContent_MakeAvailable(Crow)
 # Find dependencies inside the Ubuntu container
 find_package(Threads REQUIRED)
 find_package(Boost REQUIRED)
+find_package(OpenSSL REQUIRED)
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(MYSQL_CLIENT REQUIRED mysqlclient)
@@ -56,9 +72,13 @@ add_executable(${PROJECT_NAME}
     database/Database.cpp
     models/User.cpp
     models/Post.cpp
+    models/Friendship.cpp
     routes/AuthRoutes.cpp
     routes/ProfileRoutes.cpp
+    routes/FriendshipRoutes.cpp
     routes/PostRoutes.cpp
+    auth/SessionManager.cpp
+    MessageController.cpp
 )
 
 # expose the header paths for compilation
@@ -73,4 +93,5 @@ target_link_libraries(${PROJECT_NAME}
     Threads::Threads
     ${MYSQL_CLIENT_LIBRARIES}
     mysqlcppconn
+    OpenSSL::Crypto
 )

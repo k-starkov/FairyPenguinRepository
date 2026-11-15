@@ -66,11 +66,22 @@ PROGRAMMER: Kristofer Starkov
 9NOV2026:   Added a redirect route from "/" to "/login"
             Registered ProfileRoutes blueprint, and refactored #include paths.
 
+PROGRAMMER: Rishi Kathram
+11NOV2026:  Added FriendshipRoutes header and registered
+            the Friendship Blueprint in the main application.
+
+PROGRAMMER: Rishi Kathram
+11NOV2026:  Included MessageController.hpp and
+            registered Messaging routes in the
+            main Crow application.
+
 *************************************************************/
 
 #include <crow.h>
 #include "routes/AuthRoutes.hpp"
 #include "routes/ProfileRoutes.hpp"
+#include "routes/FriendshipRoutes.hpp"
+#include "MessageController.hpp"
 #include "routes/PostRoutes.hpp"
 
 int main() {
@@ -106,9 +117,12 @@ int main() {
     crow::Blueprint postBlueprint = createPostBlueprint();
     crow::Blueprint authBlueprint = createAuthBlueprint();
     crow::Blueprint profileBlueprint = createProfileBlueprint();
+    crow::Blueprint friendshipBlueprint = createFriendshipBlueprint();
     app.register_blueprint(postBlueprint);
     app.register_blueprint(authBlueprint);
     app.register_blueprint(profileBlueprint);
+    app.register_blueprint(friendshipBlueprint);
+    MessageController::registerRoutes(app);
 
     app.bindaddr("0.0.0.0").port(18080).multithreaded().run();
 }
