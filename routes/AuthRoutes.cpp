@@ -107,27 +107,14 @@ crow::Blueprint createAuthBlueprint() {
             authenticatedUser.getUserID()
         );
 
-        if (token.empty()) {
-            return crow::response(500, "Could not create login session.");
-        }
-
-
-        std::string token = SessionManager::createSession(
-            authenticatedUser.getUserID()
-        );
-
-        if (token.empty()) {
-            return crow::response(500, "Could not create login session.");
-        }
-
+        crow::response res(200, authenticatedUser.toJSON());
         res.set_header(
             "Set-Cookie",
             "session_token=" + token +
             "; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400"
         );
 
-
-        return crow::response(200, authenticatedUser.toJSON());
+        return res;
     });
 
 
