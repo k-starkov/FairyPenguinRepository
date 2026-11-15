@@ -9,7 +9,7 @@
     RESPONSIBILITIES:
         createProfileBlueprint():       A Crow Blueprint function that creates a profile route blueprint.
 
-        profileBlueprint("profilte"):   A Crow Blueprint that holds all user profile related routes.
+        profileBlueprint("profile"):   A Crow Blueprint that holds all user profile related routes.
 
         ROUTE(/<int>):                  GET Route that gets a user's profile by user ID.
 
@@ -26,6 +26,11 @@ PROGRAMMER: Kristofer Starkov
             Implemented CROW_BP_ROUTE's for user registration login, and profile.
             Added an route to upload a user bio.
 
+PROGRAMMER: Kristofer Starkov
+13NOV2026:  Updated route responses, removed crow::response from lambda parameter list and
+            removed manual res.code/write/end(), replaced with return crow::response().
+            Fixed a type in abstract->responsibility subsection.
+
 *************************************************************/
 #include "ProfileRoutes.hpp"
 #include "models/User.hpp"
@@ -33,26 +38,20 @@ PROGRAMMER: Kristofer Starkov
 crow::Blueprint createProfileBlueprint() {
     crow::Blueprint profileBlueprint("profile");
 
-       CROW_BP_ROUTE(profileBlueprint, "/<int>").methods(crow::HTTPMethod::GET)([](const crow::request& req, crow::response& res, int userID) {
+    CROW_BP_ROUTE(profileBlueprint, "/<int>").methods(crow::HTTPMethod::GET)
+    ([](const crow::request& req, int userID) {
         User user = User::getUserByID(userID);
         if (user.getUserID() == 0) {
-            res.code = 404;
-            res.write("User not found.");
-            res.end();
-            return;
+            return crow::response(404, "User not found.");
         }
-        res.code = 200;
-        res.write(user.toJSON().dump());
-        res.end();
+        return crow::response(200, user.toJSON());
     });
 
-    CROW_BP_ROUTE(profileBlueprint, "/update_bio").methods(crow::HTTPMethod::POST)([](const crow::request& req, crow::response& res) {
+    CROW_BP_ROUTE(profileBlueprint, "/update_bio").methods(crow::HTTPMethod::POST)
+    ([](const crow::request& req) {
         auto jsonData = crow::json::load(req.body);
         if (!jsonData || !jsonData.has("userID") || !jsonData.has("user_bio")) {
-            res.code = 400;
-            res.write("Missing information.");
-            res.end();
-            return;
+            return crow::response(400, "Missing information.");
         }
 
         unsigned int userID = jsonData["userID"].u();
@@ -60,23 +59,15 @@ crow::Blueprint createProfileBlueprint() {
 
         User user = User::getUserByID(userID);
         if (user.getUserID() == 0) {
-            res.code = 404;
-            res.write("User not found.");
-            res.end();
-            return;
+            return crow::response(404, "User not found.");
         }
 
         user.setUserBio(newBio);
         if (!user.saveToDatabase()) {
-            res.code = 500;
-            res.write("Failed to update bio in database.");
-            res.end();
-            return;
+            return crow::response(500, "Failed to update bio in database.");
         }
 
-        res.code = 200;
-        res.write("Bio updated successfully.");
-        res.end();
+        return crow::response(200, "Bio updated successfully.");
     });
 
     return profileBlueprint;
