@@ -9,7 +9,7 @@
     RESPONSIBILITIES:
         createProfileBlueprint():       A Crow Blueprint function that creates a profile route blueprint.
 
-        profileBlueprint("profilte"):   A Crow Blueprint that holds all user profile related routes.
+        profileBlueprint("profile"):   A Crow Blueprint that holds all user profile related routes.
 
         ROUTE(/<int>):                  GET Route that gets a user's profile by user ID.
 
@@ -30,6 +30,11 @@ PROGRAMMER: Kristofer Starkov
             Implemented CROW_BP_ROUTE's for user registration login, and profile.
             Added an route to upload a user bio.
 
+PROGRAMMER: Kristofer Starkov
+13NOV2026:  Updated route responses, removed crow::response from lambda parameter list and
+            removed manual res.code/write/end(), replaced with return crow::response().
+            Fixed a type in abstract->responsibility subsection.
+
 PROGRAMMER: Mary Kemner
 13NOV2026:  Added a route to upload a profile picture.
 
@@ -39,7 +44,6 @@ PROGRAMMER: Rishi Kathram
             Moved the database update logic to User.cpp
             using the updateProfilePicture() function.
             Removed unnecessary database includes.
-
 
 *************************************************************/
 #include <chrono>

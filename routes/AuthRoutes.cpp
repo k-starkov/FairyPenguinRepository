@@ -53,6 +53,9 @@ PROGRAMMER: Rishi Kathram
             Added a logout route to remove the user session
             and clear the session cookie.
 
+PROGRAMMER: Kristofer Starkov
+13NOV2026:  Updated crow::response handling. removed (response& res) from parameter list.
+            Resolved merge conflicts
 *************************************************************/
 #include "AuthRoutes.hpp"
 #include "models/User.hpp"
@@ -61,14 +64,12 @@ PROGRAMMER: Rishi Kathram
 crow::Blueprint createAuthBlueprint() {
     crow::Blueprint authBlueprint("user");
 
-    CROW_BP_ROUTE(authBlueprint, "/register").methods(crow::HTTPMethod::POST)([](const crow::request& req, crow::response& res) {
+    CROW_BP_ROUTE(authBlueprint, "/register").methods(crow::HTTPMethod::POST)
+    ([](const crow::request& req) {
         auto jsonData = crow::json::load(req.body);
         if (!jsonData || !jsonData.has("email_address")
                  || !jsonData.has("password_hash") || !jsonData.has("given_name") || !jsonData.has("surname")) {
-            res.code = 400;
-            res.write("Missing required registration fields.");
-            res.end();
-            return;
+            return crow::response(400, "Missing required registration fields.");
         }
 
         std::string email = jsonData["email_address"].s();
@@ -79,24 +80,17 @@ crow::Blueprint createAuthBlueprint() {
         User newUser(email, password, givenName, surname);
 
         if (!newUser.createNewAccount()) {
-            res.code = 400;
-            res.write("Error saving profile details.");
-            res.end();
-            return;
+            return crow::response(400, "Error saving profile details.");
         }
 
-        res.code = 201;
-        res.write(newUser.toJSON().dump());
-        res.end();
+        return crow::response(201, newUser.toJSON());
     });
 
-    CROW_BP_ROUTE(authBlueprint, "/login").methods(crow::HTTPMethod::POST)([](const crow::request& req, crow::response& res) {
+    CROW_BP_ROUTE(authBlueprint, "/login").methods(crow::HTTPMethod::POST)
+    ([](const crow::request& req) {
         auto jsonData = crow::json::load(req.body);
         if (!jsonData || !jsonData.has("email_address") || !jsonData.has("password_hash")) {
-            res.code = 400;
-            res.write("Missing required login fields.");
-            res.end();
-            return;
+            return crow::response(400, "Missing required login fields.");
         }
 
         std::string email = jsonData["email_address"].s();
@@ -105,10 +99,7 @@ crow::Blueprint createAuthBlueprint() {
         User authenticatedUser = User::authenticateUser(email, password);
 
         if (authenticatedUser.getUserID() == 0) {
-            res.code = 401;
-            res.write("Invalid email or password.");
-            res.end();
-            return;
+            return crow::response(401, "Invalid email or password.");
         }
 
 
@@ -116,23 +107,14 @@ crow::Blueprint createAuthBlueprint() {
             authenticatedUser.getUserID()
         );
 
-        if (token.empty()) {
-            res.code = 500;
-            res.write("Could not create login session.");
-            res.end();
-            return;
-        }
-
+        crow::response res(200, authenticatedUser.toJSON());
         res.set_header(
             "Set-Cookie",
             "session_token=" + token +
             "; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400"
         );
 
-
-        res.code = 200;
-        res.write(authenticatedUser.toJSON().dump());
-        res.end();
+        return res;
     });
 
 

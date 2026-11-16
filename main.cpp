@@ -88,6 +88,7 @@ PROGRAMMER: Rishi Kathram
 #include "routes/ProfileRoutes.hpp"
 #include "routes/FriendshipRoutes.hpp"
 #include "MessageController.hpp"
+#include "routes/PostRoutes.hpp"
 
 int main() {
     crow::SimpleApp app;
@@ -120,11 +121,13 @@ int main() {
     });
 
     
+    crow::Blueprint postBlueprint = createPostBlueprint();
     crow::Blueprint authBlueprint = createAuthBlueprint();
     crow::Blueprint profileBlueprint = createProfileBlueprint();
+    crow::Blueprint friendshipBlueprint = createFriendshipBlueprint();
+    app.register_blueprint(postBlueprint);
     app.register_blueprint(authBlueprint);
     app.register_blueprint(profileBlueprint);
-    crow::Blueprint friendshipBlueprint = createFriendshipBlueprint();
     app.register_blueprint(friendshipBlueprint);
     MessageController::registerRoutes(app);
 

@@ -10,13 +10,11 @@
     RESPONSIBILITIES:
         Post();                         - Default constructor.
 
-        Post(unsigned int userID,       - Used for creating a new post.
-            std::string content)
+        Post(userID, content)           - Used for creating a new post.
 
-        Post(unsigned int postID,       - Used for retrieving posts from the database.
-            unsigned int userID,
-            std::string content,
-            std::string created_at)
+        Post(postID, userID,            - Used for retrieving posts from the database.
+            content, created_at,
+            givenName, surname)
 
         Getters and Setters:            - Standard mutators for post properties.
 
@@ -24,13 +22,13 @@
 
         deleteFromDatabase()            - Delete the post from the database.
 
-        getPostByID(                    - Used to get posts by postID.
-            unsigned int postID)
+        getPostByID(postID)             - Used to get posts by postID.
 
-        getPostsByUserID(               - Used to get posts by userID.
-            unsigned int userID)
+        getPostsByUserID(userID)        - Used to get posts by userID.
 
-        getAllFeedPosts();              - Used to get all recent posts.
+        getPostsFeed(userID,            - Used to get posts feed from friends.
+            limit = 20, offset = 0)       Limit = 20, and offset = 0 are used for scrolling pagination,
+                                          which will be received from the frontend to the backend route handler.
 
         toJSON()                        - Used to format into JSON to send to frontend
 
@@ -42,8 +40,9 @@ PROGRAMMER: Kristofer Starkov
 8NOV2026:   Created initial Posts.hpp header file with private fields
             and function prototypes.
 
-*************************************************************/
+13NOV2026   Updated this headerfile to reflect changes in Post.cpp
 
+*************************************************************/
 #pragma once
 #include <string>
 #include <vector>
@@ -55,6 +54,8 @@ class Post {
         unsigned int userID;
         std::string content;
         std::string created_at;
+        std::string givenName;
+        std::string surname;
 
     public:
         // constructors
@@ -63,7 +64,8 @@ class Post {
         Post(unsigned int userID, std::string content);
 
         Post(unsigned int postID, unsigned int userID,
-            std::string content, std::string created_at);
+            std::string content, std::string created_at,
+            std::string givenName = "", std::string surname = "");
 
         // getters and setters
         unsigned int getPostID() const;
@@ -81,7 +83,7 @@ class Post {
 
         static Post getPostByID(unsigned int postID);
         static std::vector<Post> getPostsByUserID(unsigned int userID);
-        static std::vector<Post> getAllFeedPosts();
+        static std::vector<Post> getPostsFeed(unsigned int userID, unsigned int limit = 50, unsigned int offset = 0);
 
         crow::json::wvalue toJSON() const;
 };

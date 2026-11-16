@@ -35,6 +35,10 @@
 #             MessageController.hpp to the
 #             backend build configuration.
 
+# PROGRAMMER: Kristofer Starkov
+# 14NOV2026:  Resolved merge conflicts
+#             Removed redundant .hpp file paths from 'build_executable'
+
 # # *************************************************************
 cmake_minimum_required(VERSION 3.14)
 project(VibeNestBackend)
@@ -67,17 +71,14 @@ add_executable(${PROJECT_NAME}
     main.cpp
     database/Database.cpp
     models/User.cpp
+    models/Post.cpp
+    models/Friendship.cpp
     routes/AuthRoutes.cpp
     routes/ProfileRoutes.cpp
-    auth/SessionManager.cpp
-    auth/SessionManager.hpp
-    models/Friendship.cpp
-    models/Friendship.hpp
     routes/FriendshipRoutes.cpp
-    routes/FriendshipRoutes.hpp
+    routes/PostRoutes.cpp
+    auth/SessionManager.cpp
     MessageController.cpp
-    MessageController.hpp
-
 )
 
 # expose the header paths for compilation

@@ -5,6 +5,7 @@
 *.a
 *.so
 *.obj
+tailwindcss
 
 # IDE and Environment files
 .vscode/
@@ -16,6 +17,7 @@ config.json
 *.env
 *.sql
 !schema.sql
+profile_pictures/*
 
 # Package Managers
 vcpkg_installed/
