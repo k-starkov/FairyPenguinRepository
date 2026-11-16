@@ -179,3 +179,261 @@ body {
     font-size: 2em;
     margin: 0;
 }
+
+
+/* added 11/14/26 KS */
+/* makes the center feed scroll nicely inside the fixed height homePage */
+.newsFeed {
+    overflow-y: auto;
+    flex-wrap: nowrap;
+    padding: 1em;
+}
+
+.createPostSection {
+    background-color: white;
+    border: 0.12em black solid;
+    border-radius: 0.8em;
+    width: 100%;
+    max-width: 32em;
+    margin: 0 auto 1.25em auto;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0; /* stops the box from squishing when the feed fills up */
+}
+
+#newPostContent {
+    resize: none;
+    border: none;
+    outline: none;
+    width: 100%;
+    height: 4.5em;
+    padding: 1em 1.25em 0.5em 1.25em;
+    font-family: inherit;
+    font-size: 1rem;
+    background: transparent;
+}
+
+#createPostButton {
+    width: auto;
+    margin: 0;
+    padding: 0.5em 1.35em;
+    border-radius: 0.55em;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.newsPost {
+    border: 0.15em black solid;
+    background-color: white;
+    border-radius: 0.6em;
+    padding: 1em 1.125em;
+    margin: 1em auto;
+    width: 100%;
+    max-width: 30em;
+    text-align: left;
+}
+
+.postInteractions {
+    display: flex;
+    gap: 0.75em;
+    margin-top: 1em;
+}
+
+/* added 11/15/26 KS */
+.newPost .postHeader {
+    justify-content: space-between;
+    border-bottom: 0.08em solid rgb(210, 210, 210);
+    padding-bottom: 0.5em;
+    margin-bottom: 0.75em;
+}
+.newPost .postHeader h4,
+.newPost .postContent p {
+    margin: 0;
+}
+
+.newPost .postContent {
+    justify-content: flex-start;
+}
+
+.newPost .postInteractions {
+    display: flex;
+    gap: 0.75em;
+    margin-top: 1em;
+}
+
+/* post feed column scrolling & spacing */
+.newsFeed {
+    overflow-y: auto;
+    flex-wrap: nowrap;
+    padding: 1.5em 1em;
+    gap: 1.25em;
+}
+
+
+.createPostToolbar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 0.65em 1em;
+    border-top: 0.08em solid rgb(220, 220, 220);
+}
+
+#createPostButton {
+    width: auto;
+    margin: 0;
+    padding: 0.5em 1.35em;
+    border-radius: 0.55em;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+/* each paginated post card */
+.newsPost {
+    background-color: white;
+    border: 0.12em black solid;
+    border-radius: 0.8em;
+    padding: 1.1em 1.25em;
+    margin: 0 auto 1em auto;
+    width: 100%;
+    max-width: 32em;
+    text-align: left;
+}
+
+.newsPost .postHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.85em;
+}
+
+.postAuthorLeft {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+}
+
+.postAvatar {
+    width: 2.75em;
+    height: 2.75em;
+    border-radius: 50%;
+    border: 0.12em black solid;
+    background-color: rgb(235, 235, 235);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+
+.postAuthorMeta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15em;
+}
+
+.postAuthorName {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.postTimestamp {
+    font-size: 0.8rem;
+    color: rgb(110, 110, 110);
+}
+
+.newsPost .postContent {
+    justify-content: flex-start;
+    margin: 0;
+}
+
+.postBody {
+    margin: 0;
+    line-height: 1.45;
+    white-space: pre-wrap; /* preserves line breaks in posts with multiple lines */
+}
+
+.newsPost .postInteractions {
+    display: flex;
+    gap: 0.75em;
+    margin-top: 1em;
+    padding-top: 0.75em;
+    border-top: 0.08em solid rgb(230, 230, 230);
+}
+
+/* this is for mobile scalability */
+@media (max-width: 768px) {
+    .homePage {
+        flex-direction: column;
+        height: auto;
+    }
+
+    .userProfile,
+    .newsFeed,
+    .friendsList {
+        width: 100%;
+        flex: none;
+        border-left: none;
+        border-right: none;
+    }
+
+    .userBio {
+        max-width: 90%;
+    }
+
+    .newsFeed {
+        overflow-y: visible;
+    }
+}
+
+/* top right ellipsis button & dropdown menu */
+.postMenuWrapper {
+    position: relative;
+}
+
+.postMenuBtn {
+    background: transparent;
+    border: none;
+    font-size: 1.35rem;
+    line-height: 1;
+    padding: 0.25em 0.5em;
+    border-radius: 50%;
+    cursor: pointer;
+    color: rgb(90, 90, 90);
+}
+
+.postMenuBtn:hover {
+    background-color: rgb(235, 235, 235);
+}
+
+.postMenuDropdown {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 100%;
+    background-color: white;
+    border: 0.1em black solid;
+    border-radius: 0.5em;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+    z-index: 10;
+    min-width: 8.5em;
+    overflow: hidden;
+}
+
+.postMenuDropdown.open {
+    display: block;
+}
+
+.deletePostButton {
+    width: 100%;
+    background: transparent;
+    border: none;
+    padding: 0.65em 1em;
+    text-align: left;
+    color: rgb(200, 35, 35);
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.deletePostButton:hover {
+    background-color: rgb(255, 235, 235);
+}

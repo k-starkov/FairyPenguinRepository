@@ -34,6 +34,8 @@ PROGRAMMER: Rishi Kathram
 11NOV2026:  Updated the Open Messages link to use
             the correct /messages backend route.
 
+PROGRAMMER: Kristofer Starkov
+15NOV2026:  Updated the newsFeed 'postCard' class to contain/hold the Post Feed.
 ---------------------------------------------------------------------->
 
 <!DOCTYPE html>
@@ -69,27 +71,17 @@ PROGRAMMER: Rishi Kathram
                 <span id="bioStatusMessage" style="color: green; display: none;">Bio updated!</span>
             </div>
         </div>
-
+        <!-- start of the news feed div container -->
         <div class="newsFeed column">
-            <article class="newsPost">
-                <header class="postHeader row">
-                    <img src="" alt="post author image">
-                    <h4 id="postAuthorName">Author Name</h4>
-                </header>
-
-                <div class="postContent">
-                    <figure>
-                        <img src="" alt="post image" id="postImage">
-                        <figcaption id="postCaption">Caption</figcaption>
-                    </figure>
+            <div class="createPostSection">
+                <textarea id="newPostContent" rows="3" placeholder="What's happening today?"></textarea>
+                <div class="createPostToolbar">
+                    <button type="button" id="createPostButton">Post</button>
                 </div>
+            </div>
 
-                <footer class="postInteractions">
-                    <button type="button" id="likeButton">Like</button>
-                    <button type="button" id="commentButton">Comment</button>
-                </footer>
-            </article>
-            <button type="button" id="createPostButton">Create Post</button>
+            <div id="postsContainer"></div>
+            <p id="feedLoadingMessage" style="display: none;">Loading more posts...</p>
         </div>
         <a href="/messages">Open Messages</a>
         <div class="friendsList">
@@ -102,5 +94,6 @@ PROGRAMMER: Rishi Kathram
         </div>
     </div>
     <script src="/static/homePage.js"></script>
+    <script src="/static/feed.js"></script>
   </body>
 </html>

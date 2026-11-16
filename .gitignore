@@ -5,6 +5,7 @@
 *.a
 *.so
 *.obj
+tailwindcss
 
 # IDE and Environment files
 .vscode/
