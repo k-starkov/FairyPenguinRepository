@@ -56,7 +56,7 @@ document.addEventListener("DOMContentLoaded", async function() {
 
             if (user.profile_picture) {
                 const pfp = document.getElementById("loggedInUserProfilePic");
-                pfp.src = user.profile_picture.replace("./", "/");
+                pfp.src = user.profile_picture.replace("./profile_pictures/", "/profile/pictures/");
                 pfp.classList.remove("hidden");
 }
         }

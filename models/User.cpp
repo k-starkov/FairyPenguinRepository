@@ -1,6 +1,6 @@
 /************************************************************
     ABSTRACT: User.cpp
- 
+
     DESCRIPTION:
 
     This implementation file contains the definitions for the User class methods.
@@ -18,7 +18,7 @@
 
             User(userID,            - Constructor for retrieving user data from the database.
                 email_address,        Initializes the User object with all the attributes from the database.
-                password_hash, 
+                password_hash,
                 given_name,
                 surname,
                 registered_at,
@@ -60,6 +60,9 @@
         Helper Functions:           (declared/defined at the top)
             sqlValue()              - Helper function for SQL/JSON parsing to handle NULL values.
 
+            updateProfilePicture()  - Updates the user's profile picture path
+                                      in the MySQL database using a prepared statement.
+
 **************************************************************
 REVISION HISTORY ABSTRACT
 
@@ -76,11 +79,19 @@ PROGRAMMER: Kristofer Starkov
             createNewAccount(), authenticateUser(), getUserByID(), getUserByEmail(),
             getDisplayName().
 
+PROGRAMMER: Rishi Kathram
+15NOV2026:  Added updateProfilePicture() function.
+            Used a prepared statement to update the user's
+            profile picture path in the MySQL database.
+            Added error handling for database failures.
+
 **************************************************************/
+#include <iostream>
 #include "User.hpp"
 #include "database/Database.hpp"
 #include <cppconn/statement.h>
 #include <cppconn/resultset.h>
+#include <cppconn/prepared_statement.h>
 
 
 // helper functions for sql/json parsing
@@ -219,7 +230,7 @@ bool User::saveToDatabase() {
             }
 
         } else {
-            std::string query = 
+            std::string query =
             "UPDATE user_profile SET "
             "email_address = '" + this->email_address + "', "
             "password_hash = '" + this->password_hash + "', "
@@ -234,6 +245,37 @@ bool User::saveToDatabase() {
         }
         return true;
     } catch (sql::SQLException &e) {
+        return false;
+    }
+}
+
+bool User::updateProfilePicture() {
+
+std::cerr << "updateProfilePicture called for userID: "
+          << this->userID << std::endl;
+    if (this->userID == 0) {
+        return false;
+    }
+
+    try {
+        Database db;
+        auto conn = db.getConnection();
+
+        std::unique_ptr<sql::PreparedStatement> stmt(
+            conn->prepareStatement(
+                "UPDATE user_profile SET profile_picture = ? WHERE userID = ?"
+            )
+        );
+
+        stmt->setString(1, this->profile_picture);
+        stmt->setUInt(2, this->userID);
+
+
+        stmt->executeUpdate();
+        return true;
+
+    } catch (const sql::SQLException& e) {
+        std::cerr << "Profile picture database error: " << e.what() << std::endl;
         return false;
     }
 }

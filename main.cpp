@@ -119,22 +119,6 @@ int main() {
         return page.render();
     });
 
-
-    CROW_ROUTE(app, "/profile_pictures/<string>")
-    ([](const std::string& filename) {
-        if (filename.find("..") != std::string::npos ||
-            filename.find('/') != std::string::npos ||
-            filename.find('\\') != std::string::npos) {
-            return crow::response(400);
-        }
-
-        crow::response res;
-        res.set_static_file_info("profile_pictures/" + filename);
-        return res;
-    });
-
-
-    
     
     crow::Blueprint authBlueprint = createAuthBlueprint();
     crow::Blueprint profileBlueprint = createProfileBlueprint();
