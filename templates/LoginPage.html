@@ -43,6 +43,10 @@ PROGRAMMER: Mary Kemner
 10NOV2026:  Added light/dark mode button and migrated raw CSS 
             to Tailwind.
 
+PROGRAMMER: Mary Kemner
+11NOV2026:  Changed check for dark mode preference in localStorage so
+            it opens automatically in light mode.
+
 ---------------------------------------------------------------------->
 
 <!DOCTYPE html>
@@ -66,7 +70,7 @@ PROGRAMMER: Mary Kemner
 
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script>
-        if (localStorage.getItem("theme") === "dark" || (!("theme" in localStorage) && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+        if (localStorage.getItem("theme") === "dark") {
             document.documentElement.classList.add("dark");
         } else {
             document.documentElement.classList.remove("dark");

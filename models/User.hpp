@@ -41,6 +41,8 @@
             getUserByID()           - Used to retrieve a user from the database by their userID.
             getUserByEmail()        - Used to retrieve a user from the database by their email address.
 
+            updateProfilePicture()  - Updates the user's profile picture path in the database.
+
 **************************************************************
 REVISION HISTORY ABSTRACT
 
@@ -53,6 +55,9 @@ PROGRAMMER: Kristofer Starkov
             Declared the following function prototypes:
             isValidEmail(), isValidPassword(), saveToDatabase(), deleteFromDatabase(), 
             createNewAccount(), authenticateUser(), getUserByID(), getUserByEmail().
+
+PROGRAMMER: Rishi Kathram
+15NOV2026:  Added updateProfilePicture() function prototype.
 
 **************************************************************/
 
@@ -117,6 +122,7 @@ class User {
         static bool isValidPassword(const std::string& password_hash);
 
         bool saveToDatabase();
+        bool updateProfilePicture();
         bool deleteFromDatabase();
 
         bool createNewAccount();

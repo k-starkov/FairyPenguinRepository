@@ -1,6 +1,6 @@
 /************************************************************
     ABSTRACT: ProfileRoutes.cpp
- 
+
     DESCRIPTION:
 
     This implementation file contains the definitions for the users profile related routes.
@@ -16,7 +16,11 @@
         ROUTE(/update_bio):             POST Route that lets a user update their bio.
                                         NOTE: Very cookie cutter at this point.
 
-        ROUTE(/upload_profile_pic):     TBA: Future Route for uploading a profile picture.
+        ROUTE(/upload_profile_pic):     POST Route that uploads a user's profile picture
+                                        and saves the image path in the MySQL database.
+
+        Database:                       Connects to MySQL to update the user's
+                                        profile picture using a prepared statement.
 
 **************************************************************
 REVISION HISTORY ABSTRACT
@@ -31,24 +35,63 @@ PROGRAMMER: Kristofer Starkov
             removed manual res.code/write/end(), replaced with return crow::response().
             Fixed a type in abstract->responsibility subsection.
 
+PROGRAMMER: Mary Kemner
+13NOV2026:  Added a route to upload a profile picture.
+
+PROGRAMMER: Rishi Kathram
+15NOV2026:  Fixed the profile picture upload route.
+            Added a route to display uploaded profile pictures.
+            Moved the database update logic to User.cpp
+            using the updateProfilePicture() function.
+            Removed unnecessary database includes.
+
 *************************************************************/
+#include <chrono>
 #include "ProfileRoutes.hpp"
 #include "models/User.hpp"
+#include <filesystem>
+#include <fstream>
+
+
+namespace fs = std::filesystem;
 
 crow::Blueprint createProfileBlueprint() {
     crow::Blueprint profileBlueprint("profile");
 
+
+            CROW_BP_ROUTE(profileBlueprint, "/pictures/<string>/<string>")
+    ([](const std::string& userFolder, const std::string& filename) {
+        if (userFolder.find("..") != std::string::npos ||
+            filename.find("..") != std::string::npos ||
+            userFolder.find('/') != std::string::npos ||
+            filename.find('/') != std::string::npos ||
+            userFolder.find('\\') != std::string::npos ||
+            filename.find('\\') != std::string::npos) {
+            return crow::response(400);
+        }
+
+        if (userFolder.rfind("user_", 0) != 0) {
+            return crow::response(400);
+        }
+
+        crow::response res;
+        res.set_static_file_info(
+            "profile_pictures/" + userFolder + "/" + filename
+        );
+        return res;
+    });
+
     CROW_BP_ROUTE(profileBlueprint, "/<int>").methods(crow::HTTPMethod::GET)
     ([](const crow::request& req, int userID) {
         User user = User::getUserByID(userID);
-        if (user.getUserID() == 0) {
-            return crow::response(404, "User not found.");
-        }
-        return crow::response(200, user.toJSON());
-    });
 
-    CROW_BP_ROUTE(profileBlueprint, "/update_bio").methods(crow::HTTPMethod::POST)
-    ([](const crow::request& req) {
+        if (user.getUserID() == 0) {
+        return crow::response(404, "User not found.");
+    }
+
+        return crow::response(200, user.toJSON().dump());
+});
+    CROW_BP_ROUTE(profileBlueprint, "/update_bio").methods(crow::HTTPMethod::POST)([](const crow::request& req) {
         auto jsonData = crow::json::load(req.body);
         if (!jsonData || !jsonData.has("userID") || !jsonData.has("user_bio")) {
             return crow::response(400, "Missing information.");
@@ -68,6 +111,60 @@ crow::Blueprint createProfileBlueprint() {
         }
 
         return crow::response(200, "Bio updated successfully.");
+    });
+
+    CROW_BP_ROUTE(profileBlueprint, "/upload_profile_pic").methods(crow::HTTPMethod::POST)([](const crow::request& req) {
+        crow::multipart::message msg(req);
+        auto userIterator = msg.part_map.find("userID");
+        auto picIterator = msg.part_map.find("profile_picture");
+        if (userIterator == msg.part_map.end() || picIterator == msg.part_map.end()) {
+            return crow::response(400, "Missing information.");
+        }
+
+        unsigned int userID = 0;
+        try {
+            userID = std::stoul(userIterator->second.body);
+        } catch (...) {
+            return crow::response(400, "Invalid userID format.");
+        }
+
+        User user = User::getUserByID(userID);
+        if (user.getUserID() == 0) {
+            return crow::response(404, "User not found.");
+        }
+
+        std::string ext = ".png";
+        auto contentTypeHeader = picIterator->second.get_header_object("Content-Type");
+        if (contentTypeHeader.value == "image/jpeg" || contentTypeHeader.value == "image/jpg") {
+            ext = ".jpg";
+        } else if (contentTypeHeader.value == "image/webp") {
+            ext = ".webp";
+        }
+
+        std::string uploadDirectory = "./profile_pictures/user_" + std::to_string(userID);
+        fs::create_directories(uploadDirectory);
+
+        auto timestamp = std::chrono::steady_clock::now().time_since_epoch().count();
+
+        std::string filePath = uploadDirectory + "/pfp_" + std::to_string(timestamp) + ext;
+
+        std::ofstream outFile(filePath, std::ios::binary);
+
+        if (!outFile.is_open()) {
+            return crow::response(500, "Failed to save image file to server.");
+        }
+
+        outFile.write(picIterator->second.body.data(), picIterator->second.body.size());
+        outFile.close();
+
+        user.setProfilePicture(filePath);
+
+        if (!user.updateProfilePicture()) {
+            fs::remove(filePath);
+            return crow::response(500, "Database update failed.");
+        }
+
+        return crow::response(200, "Profile picture updated successfully.");
     });
 
     return profileBlueprint;
