@@ -29,6 +29,12 @@ PROGRAMMER: Kristofer Starkov
 9NOV2026:   Updated redirect to /login upon logout.
             Updated endpoints to reflect ProfileRoutes.hpp endpoints
 
+PROGRAMMER: Mary Kemner
+13NOV2026:  Added drag and drop functionality to the profile picture area.
+
+PROGRAMMER: Rishi Kathram
+15NOV2026:  Fixed Small Bugs.
+
 *************************************************************/
 document.addEventListener("DOMContentLoaded", async function() {
     let userID = localStorage.getItem("loggedInUserId");
@@ -48,9 +54,11 @@ document.addEventListener("DOMContentLoaded", async function() {
             document.getElementById("loggedInUserName").innerText = user.display_name || "No Name";
             document.getElementById("loggedInUserBio").value = user.user_bio || "";
 
-            if (user.profile_pic) {
-                document.getElementById("loggedInUserProfilePic").src = user.profile_picture;
-            }
+            if (user.profile_picture) {
+                const pfp = document.getElementById("loggedInUserProfilePic");
+                pfp.src = user.profile_picture.replace("./profile_pictures/", "/profile/pictures/");
+                pfp.classList.remove("hidden");
+}
         }
     } catch (error) {
         console.error("Error loading user profile details:", error);
@@ -81,6 +89,83 @@ document.addEventListener("DOMContentLoaded", async function() {
             } else {
                 statusMsg.style.color = "red";
                 statusMsg.innerText = "Error updating bio.";
+                statusMsg.style.display = "inline";
+            }
+        } catch (error) {
+            console.error("Fetch operation failed completely inside browser:", error);
+        }
+    };
+
+    let selectedFile = null;
+     {
+        console.log("page is fully loaded");
+        const imageArea = document.getElementById("dragAndDrop");
+
+        imageArea.addEventListener("dragover", (e) => {
+            e.preventDefault();           
+            e.dataTransfer.dropEffect = "copy";
+        });
+
+        imageArea.addEventListener("drop", (e) => {
+            e.preventDefault();
+            const items = Array.from(e.dataTransfer.items);
+            if (items.length === 0) {
+                return;
+            }
+
+            items.forEach((item, i) => {
+                if (item.kind === "file") {
+                    const file = item.getAsFile();
+
+                    if (!file.type.startsWith("image/")) {
+                        alert("Please drop an image file.");
+                        return;
+                    }
+
+                    selectedFile = file;
+
+                    const pfp = document.getElementById("loggedInUserProfilePic");
+                    pfp.src = URL.createObjectURL(file);
+                    pfp.alt = file.name;
+                    pfp.classList.remove("hidden");
+
+                    const saveButton = document.getElementById("uploadPfpButton");
+
+                    imageArea.insertBefore(pfp, saveButton);
+                }
+            });
+        });
+    };
+
+    document.getElementById("uploadPfpButton").onclick = async function() {
+            if (!selectedFile) {
+        alert("Please select an image first.");
+        return;
+    }
+        pfpImage = document.getElementById("loggedInUserProfilePic");
+        let updatedPFP = pfpImage.src;
+        let activeUserID = localStorage.getItem("loggedInUserId");
+
+        const formData = new FormData();
+        formData.append("userID", activeUserID);
+        formData.append("profile_picture", selectedFile);
+
+        try {
+            let response = await fetch('/profile/upload_profile_pic', {
+                method: 'POST',
+                body: formData
+            });
+
+            let statusMsg = document.getElementById("pfpStatusMessage");
+            if (response.ok) {                
+                selectedFile = null;
+                statusMsg.style.color = "green";
+                statusMsg.innerText = "Profile picture updated!";
+                statusMsg.style.display = "inline";
+                setTimeout(() => statusMsg.style.display = "none", 3000);
+            } else {
+                statusMsg.style.color = "red";
+                statusMsg.innerText = "Error updating profile picture.";
                 statusMsg.style.display = "inline";
             }
         } catch (error) {

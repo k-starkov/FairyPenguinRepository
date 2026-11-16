@@ -22,6 +22,9 @@
 
         CROW_ROUTE("/messages") - Renders the Messages Page
 
+        CROW_ROUTE("/profile_pictures/<string>") - Displays uploaded profile pictures.       
+                                
+
         Blueprint userBluePrint - Creates a new userBlueprint object
 
         app.register_blueprint(userBlueprint)   - registers the blueprint and binds the userRoutes to 'app'
@@ -75,6 +78,9 @@ PROGRAMMER: Rishi Kathram
             registered Messaging routes in the
             main Crow application.
 
+PROGRAMMER: Rishi Kathram
+15NOV2026:  Added a route to display uploaded profile pictures.
+
 *************************************************************/
 
 #include <crow.h>
@@ -112,6 +118,7 @@ int main() {
         auto page = crow::mustache::load("MessageSystem.html");
         return page.render();
     });
+
     
     crow::Blueprint authBlueprint = createAuthBlueprint();
     crow::Blueprint profileBlueprint = createProfileBlueprint();
