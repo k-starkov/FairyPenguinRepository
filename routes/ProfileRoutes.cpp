@@ -45,6 +45,8 @@ PROGRAMMER: Rishi Kathram
             using the updateProfilePicture() function.
             Removed unnecessary database includes.
 
+PROGRAMMER: Rishi Kathram
+15NOV2026:  Added a route to search for users by name.
 *************************************************************/
 #include <chrono>
 #include "ProfileRoutes.hpp"
@@ -166,6 +168,33 @@ crow::Blueprint createProfileBlueprint() {
 
         return crow::response(200, "Profile picture updated successfully.");
     });
+
+
+
+    // Search users by name
+    CROW_BP_ROUTE(profileBlueprint, "/search")
+    .methods(crow::HTTPMethod::GET)
+    ([](const crow::request& req) {
+        const char* name = req.url_params.get("name");
+
+        if (!name || std::string(name).empty()) {
+            return crow::response(400, "Please enter a name.");
+        }
+
+        std::vector<User> users = User::searchUsers(name);
+
+        crow::json::wvalue result;
+        result = crow::json::wvalue::list();
+
+        for (size_t i = 0; i < users.size(); i++) {
+            result[i]["userID"] = users[i].getUserID();
+            result[i]["given_name"] = users[i].getGivenName();
+            result[i]["surname"] = users[i].getSurname();
+        }
+
+        return crow::response(200, result);
+    });
+
 
     return profileBlueprint;
 }

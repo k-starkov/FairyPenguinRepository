@@ -63,6 +63,9 @@
             updateProfilePicture()  - Updates the user's profile picture path
                                       in the MySQL database using a prepared statement.
 
+            searchUsers() -            Searches users by first name,
+                                        surname, or full name in MySQL.
+
 **************************************************************
 REVISION HISTORY ABSTRACT
 
@@ -84,6 +87,8 @@ PROGRAMMER: Rishi Kathram
             Used a prepared statement to update the user's
             profile picture path in the MySQL database.
             Added error handling for database failures.
+
+
 
 **************************************************************/
 #include <iostream>
@@ -202,9 +207,10 @@ bool User::isValidPassword(const std::string& password_hash) {
 
 // Database Interaction Functions CRUD
 bool User::saveToDatabase() {
-    if (!isValidEmail(this->email_address) || !isValidPassword(this->password_hash)) {
-        return false; // invalid email or password format
-    }
+    if (this->userID == 0 &&
+    (!isValidEmail(this->email_address) || !isValidPassword(this->password_hash))) {
+    return false;
+}
     try {
         Database db;
         auto conn = db.getConnection();
@@ -374,6 +380,49 @@ User User::getUserByEmail(const std::string& email_address) {
     }
     return User(); // return empty user object if not found
 }
+
+
+std::vector<User> User::searchUsers(const std::string& name) {
+    std::vector<User> users;
+
+    try {
+        Database db;
+        auto conn = db.getConnection();
+
+        std::unique_ptr<sql::PreparedStatement> stmt(
+            conn->prepareStatement(
+                "SELECT userID FROM user_profile "
+                "WHERE given_name LIKE ? "
+                "OR surname LIKE ? "
+                "OR CONCAT(given_name, ' ', surname) LIKE ? "
+                "LIMIT 20"
+            )
+        );
+
+        std::string searchName = "%" + name + "%";
+
+        stmt->setString(1, searchName);
+        stmt->setString(2, searchName);
+        stmt->setString(3, searchName);
+
+        std::unique_ptr<sql::ResultSet> res(stmt->executeQuery());
+
+        while (res->next()) {
+            unsigned int id = res->getUInt("userID");
+            User user = User::getUserByID(id);
+
+            if (user.getUserID() != 0) {
+                users.push_back(user);
+            }
+        }
+
+    } catch (sql::SQLException& e) {
+        std::cerr << "Error searching users: " << e.what() << std::endl;
+    }
+
+    return users;
+}
+
 
 // converts/formats values to a json object
 crow::json::wvalue User::toJSON() const{

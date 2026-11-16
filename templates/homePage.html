@@ -41,6 +41,16 @@ PROGRAMMER: Mary Kemner
 15NOV2026:  Updated stylization of the home page to be more visually appealing.
             Added drag and drop section for user profile picture.
 
+PROGRAMMER: Rishi Kathram
+15NOV2026:  Updated the friends list section to include a friend requests section.
+
+PROGRAMMER: Rishi Kathram
+16NOV2026: Added Search Friends dropdown to display
+           matching users and send friend requests.
+           Updated the Friends List to show incoming
+           requests and accepted friends.
+           Improved mobile layout and adjusted profile
+           picture dimensions and positioning.
 ---------------------------------------------------------------------->
 
 <!DOCTYPE html>
@@ -57,37 +67,50 @@ PROGRAMMER: Mary Kemner
         <button type="button" id="settingsButton" class="w-[2em] h-auto cursor-pointer">
             <img src="../assets/settings-icon.jpg" alt="settings icon" class="rounded-lg">
         </button>
-        <div class="searchContainer flex flex-row items-center gap-2">
-            <input type="text" placeholder="John Doe" id="searchUsersBar" class="border-2 border-gray-600 rounded-lg px-2 bg-white w-75">
-            <button type="button" id="searchButton" class="border-2 border-gray-600 rounded-lg px-2 bg-gray-300 w-20 cursor-pointer">Search</button>
-        </div>
+
+<div class="searchContainer flex flex-row items-center gap-2">
+    <input type="text" placeholder="John Doe" id="searchUsersBar"
+        class="border-2 border-gray-600 rounded-lg px-2 bg-white w-75">
+
+    <button type="button" id="searchButton"
+        class="border-2 border-gray-600 rounded-lg px-2 bg-gray-300 w-20 cursor-pointer">
+        Search
+    </button>
+
+    <div id="searchResults" class="hidden"></div>
+</div>
+
+
         <button type="button" id="logoutButton" class="w-[2em] h-[2em] cursor-pointer">
             <img src="../assets/exit-icon.png" alt="exit icon" class="rounded-lg w-[2em] h-[2em]">
         </button>
     </div>
 
-    <div class="homePage grid gap-3 md:grid-cols-2 lg:grid-cols-4 min-h-[calc(100vh-2.5em)] p-3">
+    <div class="homePage grid grid-cols-2 gap-3 md:grid-cols-2 lg:grid-cols-4 min-h-[calc(100vh-2.5em)] p-3">
         <!-- Left Column: User Profile -->
-        <div class="userProfile bg-white flex flex-col items-center border-2 border-gray-600 rounded-lg block text-center md:col-span-2 lg:col-span-1">
-            <div id="dragAndDrop" class="relative border-1 max-w-fill w-[10em] h-[10em] mt-[2em] rounded-lg mx-auto border-[0.2em] border-solid border-gray-600">
-                <img src="" alt="user profile" id="loggedInUserProfilePic" class="z-10 max-h-full min-h-0 absolute hidden object-cover w-[10em] h-[10em] rounded-sm">
-                <p id="defaultText" class="mt-10 relative z-0">Drag and drop a new profile picture here</p>
-                <div class="flex flex-row gap-6 mt-10 absolute">
-                    <button type="button" id="uploadPfpButton" class="z-20 border-1 rounded-lg cursor-pointer mt-auto block bg-gray-300">Save PFP</button>
-                </div>
+        <div class="userProfile bg-white flex flex-col items-center border-2 border-gray-600 rounded-lg block text-center min-w-0 col-start-1 row-start-1 md:col-span-1 lg:col-span-1">
+            <div id="dragAndDrop" class="relative mx-auto border-2 border-gray-600 rounded-lg overflow-hidden" style="width: 144px; height: 144px; flex-shrink: 0;">
+                <img src="" alt="user profile" id="loggedInUserProfilePic" class="absolute inset-0 w-full h-full object-contain rounded-lg hidden">
+                <p id="defaultText" class="hidden">Drag and drop a new profile picture here</p>
+                <div class="absolute bottom-0 left-0 z-20">
+    <button type="button" id="uploadPfpButton"
+        class="border border-gray-600 rounded-lg cursor-pointer bg-gray-300">
+        Save PFP
+    </button>
+</div>
             </div>
             <span id="pfpStatusMessage" class="text-green hidden -mb-[1em]">Profile picture updated!</span>
             <h4 id="loggedInUserName" class="text-3xl mb-10 mt-[1em]">User Name</h4>
-            <div class="userBio items-start text-left flex flex-col border-2 border-gray-600 rounded-lg">
+            <div class="userBio items-start text-left flex flex-col border-2 border-gray-600 rounded-lg w-full min-w-0">
                 <p class="text-2xl px-4 py-2">Bio</p>
-                <textarea id="loggedInUserBio" rows="4" cols="30" placeholder="Write something about yourself..." class="border-1 border-gray-600 rounded-lg p-2 w-[90%] mx-auto"></textarea>
+                <textarea id="loggedInUserBio" rows="4" placeholder="Write something about yourself..." class="border-1 border-gray-600 rounded-lg p-2 w-full max-w-full min-w-0 box-border mx-auto"></textarea>
                 <button type="button" id="saveBioButton" class="cursor-pointer rounded-lg text-lg mx-4 my-2 cursor-pointer bg-gray-300 border-1 border-gray-600">Save Bio</button>
                 <span id="bioStatusMessage" class="text-green hidden mx-4">Bio updated!</span>
             </div>
         </div>
 
         <!-- Center Column: Create Post & News Feed -->
-        <div class="newsFeed bg-white flex flex-col items-center border-2 border-gray-600 rounded-lg text-center shadow-lg md:col-span-2 lg:col-span-2 pb-4">
+        <div class="newsFeed bg-white flex flex-col items-center border-2 border-gray-600 rounded-lg text-center shadow-lg col-span-2 row-start-2 min-w-0 lg:col-span-2 lg:col-start-2 lg:row-start-1 pb-4">
             <div class="createPostSection border-2 border-gray-600 rounded-lg mt-6 w-[90%] min-h-[5em] p-4 flex flex-row items-center justify-between gap-2">
                 <div class="postPhoto">
                     <img src="" alt="user post image" id="userPostImage" class="w-[5em] h-[3em] rounded-lg border-1 border-gray-600 border-dotted mr-1">
@@ -101,17 +124,43 @@ PROGRAMMER: Mary Kemner
             <p id="feedLoadingMessage" class="text-gray-500 my-4 hidden">Loading posts...</p>
         </div>
 
-        <!-- Right Column: Friends List -->
-        <div class="friendsList px-5 bg-white flex flex-col items-center border-2 border-gray-600 rounded-lg block text-center shadow-lg md:col-span-2 lg:col-span-1">
-            <h3 id="friendsTitle" class="font-bold text-2xl mt-6">Friends List</h3>
-            <ul id="friendsList">
-                <li class="mt-5 border-1 border-gray-600 rounded-lg w-70 p-2 bg-gray-200">Friend 1</li>
-                <li class="mt-5 border-1 border-gray-600 rounded-lg w-70 p-2 bg-gray-200">Friend 2</li>
-                <li class="mt-5 border-1 border-gray-600 rounded-lg w-70 p-2 bg-gray-200">Friend 3</li>
-            </ul>
-            <hr class="w-full mt-8 border-gray-600">
-            <a href="/messages" class="mt-5 text-blue-500 underline">Open Messages</a>
-        </div>
+
+
+<!-- Right Column: Friends List -->
+<div class="friendsList px-2 lg:px-5 bg-white flex flex-col items-center border-2 border-gray-600 rounded-lg text-center shadow-lg min-w-0 col-start-2 row-start-1 md:col-span-1 lg:col-span-1 lg:col-start-4">
+
+    <h3 id="friendsTitle" class="font-bold text-2xl mt-6">
+        Friends List
+    </h3>
+
+    <!-- Friend Requests Section -->
+    <div class="w-full mt-4">
+        <h4 class="font-bold text-lg">Friend Requests</h4>
+
+        <ul id="friendRequestsList" class="w-full mt-2">
+            <li>Loading requests...</li>
+        </ul>
+    </div>
+
+    <hr class="w-full mt-4 border-gray-600">
+
+    <!-- Real Friends Section -->
+    <div class="w-full mt-4">
+        <h4 class="font-bold text-lg">Friends</h4>
+
+        <ul id="friendsList" class="w-full">
+            <li class="mt-3">Loading friends...</li>
+        </ul>
+    </div>
+
+    <hr class="w-full mt-8 border-gray-600">
+
+    <a href="/messages" class="mt-5 text-blue-500 underline">
+        Open Messages
+    </a>
+
+</div>
+
     </div>
 
     <script src="/static/homePage.js"></script>
