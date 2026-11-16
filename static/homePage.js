@@ -102,7 +102,7 @@ document.addEventListener("DOMContentLoaded", async function() {
         const imageArea = document.getElementById("dragAndDrop");
 
         imageArea.addEventListener("dragover", (e) => {
-            e.preventDefault();           
+            e.preventDefault();
             e.dataTransfer.dropEffect = "copy";
         });
 
@@ -157,7 +157,7 @@ document.addEventListener("DOMContentLoaded", async function() {
             });
 
             let statusMsg = document.getElementById("pfpStatusMessage");
-            if (response.ok) {                
+            if (response.ok) {
                 selectedFile = null;
                 statusMsg.style.color = "green";
                 statusMsg.innerText = "Profile picture updated!";
@@ -192,3 +192,315 @@ document.getElementById("logoutButton").onclick = async function() {
         alert("Could not log out. Please try again.");
     }
 };
+
+
+/* Load incoming friend requests */
+async function loadFriendRequests() {
+    const requestsList = document.getElementById("friendRequestsList");
+
+    try {
+        const response = await fetch("/friends/requests");
+
+        if (!response.ok) {
+            requestsList.textContent = "Could not load friend requests.";
+            return;
+        }
+
+        const requests = await response.json();
+        requestsList.innerHTML = "";
+
+        if (requests.length === 0) {
+            requestsList.textContent = "No pending friend requests.";
+            return;
+        }
+
+        for (const request of requests) {
+            const item = document.createElement("li");
+            item.className = "mt-3 border-1 border-gray-600 rounded-lg p-2 bg-gray-200";
+
+            const name = document.createElement("p");
+            name.textContent = `${request.given_name} ${request.surname}`;
+
+            const acceptButton = document.createElement("button");
+            acceptButton.textContent = "Accept";
+            acceptButton.className = "bg-gray-300 border-1 rounded-lg p-2 m-1 cursor-pointer";
+
+            const declineButton = document.createElement("button");
+            declineButton.textContent = "Decline";
+            declineButton.className = "bg-gray-300 border-1 rounded-lg p-2 m-1 cursor-pointer";
+
+            acceptButton.onclick = async function() {
+                await respondToFriendRequest("accept", request.senderID);
+            };
+
+            declineButton.onclick = async function() {
+                await respondToFriendRequest("decline", request.senderID);
+            };
+
+            item.appendChild(name);
+            item.appendChild(acceptButton);
+            item.appendChild(declineButton);
+            requestsList.appendChild(item);
+        }
+    } catch (error) {
+        console.error("Error loading friend requests:", error);
+        requestsList.textContent = "Could not load friend requests.";
+    }
+}
+
+/* Accept or decline a friend request */
+async function respondToFriendRequest(action, senderID) {
+    try {
+        const response = await fetch(`/friends/${action}/${senderID}`, {
+            method: "POST"
+        });
+
+       if (response.ok) {
+            await loadFriendRequests();
+            await loadFriends();
+        }
+        else {
+            alert("Could not " + action + " friend request.");
+        }
+    } catch (error) {
+        console.error("Friend request error:", error);
+        alert("Something went wrong.");
+    }
+}
+
+/* Load accepted friends */
+async function loadFriends() {
+    const friendsList = document.getElementById("friendsList");
+
+    if (!friendsList) {
+        return;
+    }
+
+    try {
+        const response = await fetch("/friends/list");
+
+        if (!response.ok) {
+            friendsList.textContent = "Could not load friends.";
+            return;
+        }
+
+        const friends = await response.json();
+
+        friendsList.innerHTML = "";
+
+        if (friends.length === 0) {
+            friendsList.textContent = "No friends yet.";
+            return;
+        }
+
+
+        for (const friend of friends) {
+            const item = document.createElement("li");
+
+            item.textContent =
+            friend.given_name + " " + friend.surname;
+
+            item.style.backgroundColor = "#e5e7eb";
+            item.style.border = "1px solid #6b7280";
+            item.style.borderRadius = "8px";
+            item.style.padding = "10px";
+            item.style.margin = "15px auto";
+            item.style.width = "85%";
+            item.style.textAlign = "center";
+            item.style.boxSizing = "border-box";
+
+            item.style.listStyle = "none";
+
+            // Create Remove Friend button
+            const removeButton = document.createElement("button");
+
+            removeButton.textContent = "Remove";
+            removeButton.style.display = "inline-block";
+            removeButton.style.marginLeft = "8px";
+            removeButton.style.padding = "4px 10px";
+            removeButton.style.backgroundColor = "#d1d5db";
+            removeButton.style.border = "1px solid #6b7280";
+            removeButton.style.borderRadius = "5px";
+            removeButton.style.cursor = "pointer";
+            removeButton.style.fontSize = "12px";
+
+            // Remove the selected friend
+            removeButton.onclick = function() {
+                removeFriend(friend.friendID);
+};
+
+            item.style.display = "flex";
+            item.style.alignItems = "center";
+            item.style.justifyContent = "space-between";
+            item.style.gap = "6px";
+            item.style.overflowWrap = "anywhere";
+
+            // Add Remove button next to friend name
+            item.appendChild(removeButton);
+
+            // Add friend to Friends List
+            friendsList.appendChild(item);
+
+
+}
+
+    } catch (error) {
+        console.error("Error loading friends:", error);
+        friendsList.textContent = "Could not load friends.";
+    }
+}
+
+
+/* Remove an accepted friend */
+async function removeFriend(friendID) {
+    const confirmed = confirm("Do you want to remove this friend?");
+
+    if (!confirmed) {
+        return;
+    }
+
+    try {
+        const response = await fetch("/friends/remove/" + friendID, {
+            method: "POST"
+        });
+
+        if (response.ok) {
+            await loadFriends();
+        } else {
+            alert("Could not remove friend.");
+        }
+
+    } catch (error) {
+        console.error("Error removing friend:", error);
+        alert("Something went wrong.");
+    }
+}
+
+
+
+/* Load friend requests and accepted friends when homepage opens */
+document.addEventListener("DOMContentLoaded", function() {
+    loadFriendRequests();
+    loadFriends();
+});
+
+
+/* Search users and send friend requests */
+document.addEventListener("DOMContentLoaded", function() {
+    const searchButton = document.getElementById("searchButton");
+    const searchInput = document.getElementById("searchUsersBar");
+    const searchResults = document.getElementById("searchResults");
+
+    async function searchUsers() {
+        const name = searchInput.value.trim();
+
+        if (name === "") {
+            alert("Please enter a name.");
+            return;
+        }
+
+        searchResults.classList.remove("hidden");
+        searchResults.textContent = "Searching...";
+
+        try {
+            const response = await fetch(
+                "/profile/search?name=" + encodeURIComponent(name)
+            );
+
+            if (!response.ok) {
+                searchResults.textContent = "Search failed.";
+                return;
+            }
+
+
+            const count = document.createElement("div");
+            const users = await response.json();
+            searchResults.innerHTML = "";
+            count.className = "search-result-count";
+            count.textContent = users.length === 1
+                 ? "1 result found"
+                 : users.length + " results found";
+            searchResults.appendChild(count);
+
+            if (users.length === 0) {
+                searchResults.textContent = "No users found.";
+                return;
+            }
+
+            const loggedInUserID = Number(
+                localStorage.getItem("loggedInUserId")
+            );
+
+            for (const user of users) {
+                // Do not show the logged-in user's own account
+                if (user.userID === loggedInUserID) {
+                    continue;
+                }
+
+                const item = document.createElement("div");
+                item.className = "search-result-item";
+
+                const userName = document.createElement("span");
+                userName.textContent =
+                    user.given_name + " " + user.surname;
+
+                userName.className = "search-result-name";
+
+                const addButton = document.createElement("button");
+                addButton.textContent = "Add Friend";
+                addButton.className = "search-result-button";
+
+                addButton.onclick = async function() {
+                    try {
+                        const result = await fetch(
+                            "/friends/request/" + user.userID,
+                            { method: "POST" }
+                        );
+
+                        if (result.ok) {
+                            addButton.textContent = "Request Sent";
+                            addButton.disabled = true;
+                        } else {
+                            alert("Could not send friend request.");
+                        }
+                    } catch (error) {
+                        console.error("Friend request error:", error);
+                        alert("Something went wrong.");
+                    }
+                };
+
+
+            const avatar = document.createElement("div");
+            avatar.className = "search-result-avatar";
+            avatar.textContent = (
+                (user.given_name || "").charAt(0) +
+                (user.surname || "").charAt(0)
+             ).toUpperCase();
+
+                item.appendChild(userName);
+                item.appendChild(addButton);
+                searchResults.appendChild(item);
+            }
+
+
+        } catch (error) {
+            console.error("Search error:", error);
+            searchResults.textContent = "Search failed.";
+        }
+    }
+
+    searchButton.addEventListener("click", searchUsers);
+
+    searchInput.addEventListener("keydown", function(event) {
+        if (event.key === "Enter") {
+            searchUsers();
+        }
+    });
+
+    document.addEventListener("click", function(event) {
+    if (!event.target.closest(".searchContainer")) {
+        searchResults.classList.add("hidden");
+    }
+});
+
+});

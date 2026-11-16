@@ -1,6 +1,6 @@
 /************************************************************
     ABSTRACT: User.cpp
- 
+
     DESCRIPTION:
 
     This header file is the blueprint for our User class.
@@ -20,7 +20,7 @@
 
             User(userID,        - Constructor for retrieving user data from the database.
                 email_address,
-                password_hash, 
+                password_hash,
                 given_name,
                 surname,
                 registered_at,
@@ -50,45 +50,50 @@ PROGRAMMER: Kristofer Starkov
 28OCT2026:  Created initial User.hpp header file
             Added class definition, and private User fields.
 
-5NOV2026:   Added constructors, and Getter and Setter prototypes 
+5NOV2026:   Added constructors, and Getter and Setter prototypes
             for the User class fields.
             Declared the following function prototypes:
-            isValidEmail(), isValidPassword(), saveToDatabase(), deleteFromDatabase(), 
+            isValidEmail(), isValidPassword(), saveToDatabase(), deleteFromDatabase(),
             createNewAccount(), authenticateUser(), getUserByID(), getUserByEmail().
 
 PROGRAMMER: Rishi Kathram
 15NOV2026:  Added updateProfilePicture() function prototype.
+
+PROGRAMMER: Rishi Kathram
+16NOV2026: Added searchUsers() function prototype to search
+           registered users by name using MySQL.
 
 **************************************************************/
 
 #pragma once
 #include <string>
 #include "crow.h"
+#include <vector>
 
 class User {
     private:
-        unsigned int userID;          
-        std::string email_address;    
-        std::string password_hash;    
-        std::string given_name;       
-        std::string surname;          
-        std::string registered_at;    
-        std::string user_bio;         
-        std::string profile_picture;  
+        unsigned int userID;
+        std::string email_address;
+        std::string password_hash;
+        std::string given_name;
+        std::string surname;
+        std::string registered_at;
+        std::string user_bio;
+        std::string profile_picture;
         std::string color_scheme;
 
     public:
         User();
 
         // for registration form
-        User(std::string email_address, std::string password_hash, 
+        User(std::string email_address, std::string password_hash,
                 std::string given_name, std::string surname);
 
         // for retrieving user data from the database
-        User(unsigned int userID, std::string email_address, std::string password_hash, 
+        User(unsigned int userID, std::string email_address, std::string password_hash,
                 std::string given_name, std::string surname, std::string registered_at,
                 std::string user_bio, std::string profile_picture, std::string color_scheme);
-        
+
         // Getters and Setters
         unsigned int getUserID() const;
 
@@ -130,4 +135,5 @@ class User {
 
         static User getUserByID(unsigned int userID);
         static User getUserByEmail(const std::string& email_address);
+        static std::vector<User> searchUsers(const std::string& name);
 };

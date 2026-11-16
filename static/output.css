@@ -953,3 +953,227 @@
     }
   }
 }
+
+/* Mobile Search Bar and Create Post */
+@media (max-width: 767px) {
+
+    #searchUsersBar {
+        width: 100px;
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    #searchButton {
+        width: auto;
+        flex-shrink: 0;
+        padding: 4px 8px;
+    }
+
+    .createPostSection {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+    }
+
+    #newPostContent {
+        flex: 1 1 120px;
+        min-width: 0;
+    }
+
+    #createPostButton {
+        flex-shrink: 0;
+        margin-left: 0;
+        padding: 4px 8px;
+    }
+}
+
+
+/* Mobile homepage layout */
+@media (max-width: 767px) {
+
+    .homePage {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .userProfile {
+        grid-column: 1;
+        grid-row: 1;
+        min-width: 0;
+    }
+
+    .friendsList {
+        grid-column: 2;
+        grid-row: 1;
+        min-width: 0;
+        padding: 8px;
+    }
+
+    .newsFeed {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        min-width: 0;
+    }
+
+    /* Scroll inside Friends List */
+    #friendsList {
+        width: 100%;
+        max-height: 180px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 0;
+    }
+
+    /* Gray friend boxes */
+    #friendsList li {
+        width: 85% !important;
+        max-width: 100%;
+        margin: 15px auto !important;
+        padding: 10px;
+        box-sizing: border-box;
+        background-color: #e5e7eb;
+        border: 1px solid #6b7280;
+        border-radius: 8px;
+        text-align: center;
+        overflow-wrap: anywhere;
+    }
+
+    /* Profile picture */
+    #dragAndDrop {
+        width: 100%;
+        max-width: 10em;
+        aspect-ratio: 1;
+    }
+
+    #loggedInUserProfilePic {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+
+/* Mobile Search Bar and Create Post */
+/* Search Friends Dropdown */
+.searchContainer {
+    position: relative;
+}
+
+#searchResults {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 320px;
+    max-width: calc(100vw - 20px);
+    background: white;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+    padding: 12px;
+    z-index: 1000;
+    margin-top: 6px;
+}
+
+#searchResults.hidden {
+    display: none;
+}
+
+.search-result-count {
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 12px;
+}
+
+.search-result-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+}
+
+.search-result-avatar {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e5e7eb;
+    border: 1px solid #9ca3af;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 12px;
+}
+
+.search-result-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.search-result-button {
+    padding: 6px 10px;
+    background: #e5e7eb;
+    border: 1px solid #d1d5db;
+    border-radius: 7px;
+    font-size: 12px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.search-result-button:hover {
+    background: #d1d5db;
+}
+.userProfile {
+    align-items: center;
+}
+
+#dragAndDrop {
+    width: 144px;
+    height: 144px;
+    margin: 30px auto 0;
+    position: relative;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+#loggedInUserProfilePic {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#dragAndDrop > div {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    margin: 0;
+}
+
+#loggedInUserName {
+    margin: 28px 0 35px;
+    text-align: center;
+}
+
+.userBio {
+    width: 235px;
+    max-width: 90%;
+    margin: 0 auto;
+    align-items: stretch;
+}
+
+#loggedInUserBio {
+    width: calc(100% - 20px);
+    margin: 0 auto;
+}
+
+#saveBioButton {
+    align-self: flex-start;
+}

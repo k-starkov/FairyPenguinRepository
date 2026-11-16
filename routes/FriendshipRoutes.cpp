@@ -60,6 +60,9 @@ PROGRAMMER: Rishi Kathram
             Added session cookie validation to
             identify the logged-in user.
 
+16NOV2026: Added the /list endpoint to retrieve
+           accepted friends of the logged-in user
+           and return their IDs and names as JSON.
 
 *************************************************************/
 
@@ -203,5 +206,35 @@ crow::Blueprint createFriendshipBlueprint() {
 
         return crow::response(200, response);
     });
+
+
+    // Get all accepted friends of the logged-in user
+    CROW_BP_ROUTE(friendshipBlueprint, "/list")
+    .methods(crow::HTTPMethod::GET)
+    ([](const crow::request& req) {
+
+        unsigned int userID =
+            SessionManager::getLoggedInUserID(req);
+
+        if (userID == 0) {
+            return crow::response(401, "Please log in first.");
+        }
+
+        std::vector<AcceptedFriend> friends =
+            Friendship::getAcceptedFriends(userID);
+
+        crow::json::wvalue response;
+        response = crow::json::wvalue::list();
+
+        for (size_t i = 0; i < friends.size(); i++) {
+            response[i]["friendID"] = friends[i].friendID;
+            response[i]["given_name"] = friends[i].givenName;
+            response[i]["surname"] = friends[i].surname;
+        }
+
+        return crow::response(200, response);
+    });
+
+
     return friendshipBlueprint;
 }

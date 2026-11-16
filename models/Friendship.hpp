@@ -6,7 +6,9 @@
 
     This header file is the blueprint for our Friendship class.
     It handles friendships and pending friend requests.
-    It also allows users to decline incoming friend requests.
+    It allows users to send, accept, decline, and remove
+    friend requests. It also retrieves pending requests
+    and accepted friends from the database.
 
 *************************************************************
     RESPONSIBILITIES:
@@ -27,6 +29,8 @@
             getPendingRequests()   - Gets pending friend requests
                                      received by a user.
 
+            getAcceptedFriends()   - Gets all accepted friends of a user.
+
 **************************************************************
 REVISION HISTORY ABSTRACT
 
@@ -40,6 +44,9 @@ PROGRAMMER: Rishi Kathram
 10NOV2026:  Added declineFriendRequest() function declaration
             to allow users to decline pending friend requests.
 
+15NOV2026:  Added getAcceptedFriends() function declaration
+            to retrieve a user's accepted friends.
+
 *************************************************************/
 
 #pragma once
@@ -50,6 +57,14 @@ PROGRAMMER: Rishi Kathram
 // Stores information about one pending request
 struct PendingFriendRequest {
     unsigned int senderID;
+    std::string givenName;
+    std::string surname;
+};
+
+
+// Stores information about one accepted friend
+struct AcceptedFriend {
+    unsigned int friendID;
     std::string givenName;
     std::string surname;
 };
@@ -75,4 +90,7 @@ class Friendship {
 
         static std::vector<PendingFriendRequest> getPendingRequests(
             unsigned int receiverID);
+
+        static std::vector<AcceptedFriend> getAcceptedFriends(
+            unsigned int userID);
 };

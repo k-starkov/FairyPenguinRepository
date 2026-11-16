@@ -31,6 +31,9 @@
         getPendingRequests()   - Retrieves incoming pending friend
                                  requests with the sender's name.
 
+        getAcceptedFriends()   - Retrieves all accepted friends
+                                 with their names from MySQL.
+
 **************************************************************
 REVISION HISTORY ABSTRACT
 
@@ -44,6 +47,9 @@ PROGRAMMER: Rishi Kathram
 
 10NOV2026:  Added declineFriendRequest() function to delete
             pending friend requests from MySQL.
+
+15NOV2026:  Added getAcceptedFriends() function to
+            retrieve accepted friends from MySQL.
 
 *************************************************************/
 
@@ -298,4 +304,59 @@ std::vector<PendingFriendRequest> Friendship::getPendingRequests(
     }
 
     return requests;
+}
+
+
+/* Get all accepted friends of a user */
+std::vector<AcceptedFriend> Friendship::getAcceptedFriends(
+    unsigned int userID) {
+
+    std::vector<AcceptedFriend> friends;
+
+    if (userID == 0) {
+        return friends;
+    }
+
+    try {
+        Database db;
+        auto connection = db.getConnection();
+
+        std::unique_ptr<sql::PreparedStatement> statement(
+            connection->prepareStatement(
+                "SELECT u.userID, u.given_name, u.surname "
+                "FROM friendships f "
+                "JOIN user_profile u "
+                "ON u.userID = CASE "
+                "WHEN f.userID_lower = ? THEN f.userID_higher "
+                "ELSE f.userID_lower END "
+                "WHERE f.status = 'accepted' "
+                "AND (f.userID_lower = ? OR f.userID_higher = ?) "
+                "ORDER BY u.given_name, u.surname"
+            )
+        );
+
+        statement->setUInt(1, userID);
+        statement->setUInt(2, userID);
+        statement->setUInt(3, userID);
+
+        std::unique_ptr<sql::ResultSet> result(
+            statement->executeQuery()
+        );
+
+        while (result->next()) {
+            AcceptedFriend friendInfo;
+
+            friendInfo.friendID = result->getUInt("userID");
+            friendInfo.givenName = result->getString("given_name");
+            friendInfo.surname = result->getString("surname");
+
+            friends.push_back(friendInfo);
+        }
+
+    } catch (const std::exception& error) {
+        std::cerr << "Error loading accepted friends: "
+                  << error.what() << std::endl;
+    }
+
+    return friends;
 }
