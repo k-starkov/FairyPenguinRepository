@@ -43,13 +43,15 @@ PROGRAMMER: Kristofer Starkov
             Added a elipsis menu wrapper at the top right of a user owned post,
             giving them options to delete said post. (can contain edit option in the future)
             Added scrolling pagination.
+            Refactored to comply with massive recent merges, and tailwindcss
+            
 *************************************************************/
 
 // can replace this with the SessionManager cookies class when that is finished.
 function getLoggedInUser() {
     const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
     return {
-        userID: Number(storedUser.userID || localStorage.getItem("userID")) || 1,
+        userID: Number(localStorage.getItem("loggedInUserId") || storedUser.userID || localStorage.getItem("userID")),
         given_name: storedUser.given_name || "",
         surname: storedUser.surname || ""
     };
@@ -79,12 +81,40 @@ function timeAgo(timestamp) {
 }
 
 
+function getLoggedInUser() {
+    const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
+    return {
+        userID: Number(localStorage.getItem("loggedInUserId") || storedUser.userID || localStorage.getItem("userID")),
+        given_name: storedUser.given_name || "",
+        surname: storedUser.surname || ""
+    };
+}
+
+function timeAgo(timestamp) {
+    if (!timestamp) return "Just now";
+
+    const postDate = new Date(timestamp.replace(" ", "T") + "Z");
+    const seconds = Math.floor((Date.now() - postDate.getTime()) / 1000);
+
+    if (isNaN(seconds) || seconds < 60) return "Just now";
+
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes}m ago`;
+
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `${days}d ago`;
+
+    return postDate.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
 let offset = 0;
 const limit = 20;
 let isLoading = false;
 let hasMorePosts = true;
 
-const newsFeedColumn = document.querySelector(".newsFeed");
 const postsContainer = document.getElementById("postsContainer");
 const feedLoadingMessage = document.getElementById("feedLoadingMessage");
 const newPostContent = document.getElementById("newPostContent");
@@ -93,7 +123,7 @@ const createPostButton = document.getElementById("createPostButton");
 function createPostElement(post) {
     const currentUser = getLoggedInUser();
     const article = document.createElement("article");
-    article.className = "newsPost";
+    article.className = "newsPost border-2 border-gray-600 rounded-lg p-4 mt-6 w-[90%] h-auto bg-white text-left";
     article.id = `post-${post.postID}`;
 
     const fullName = `${post.given_name || "User"} ${post.surname || ""}`.trim();
@@ -102,21 +132,24 @@ function createPostElement(post) {
     const initials = `${firstInitial}${lastInitial}`.toUpperCase();
 
     article.innerHTML = `
-        <header class="postHeader">
-            <div class="postAuthorLeft">
-                <div class="postAvatar"></div>
-                <div class="postAuthorMeta">
-                    <h4 class="postAuthorName"></h4>
-                    <span class="postTimestamp"></span>
+        <header class="postHeader flex flex-row items-center justify-between mb-4">
+            <div class="flex flex-row items-center gap-4">
+                <div class="postAvatar w-[3em] h-[3em] rounded-lg border-1 border-gray-600 bg-gray-200 flex items-center justify-center font-bold"></div>
+                <div>
+                    <h4 class="postAuthorName font-bold"></h4>
+                    <span class="postTimestamp text-xs text-gray-500"></span>
                 </div>
             </div>
         </header>
-        <div class="postContent">
-            <p class="postBody"></p>
+
+        <div class="postContent my-2">
+            <p class="postBody text-left"></p>
         </div>
-        <footer class="postInteractions">
-            <button type="button" class="likeButton">Like</button>
-            <button type="button" class="commentButton">Comment</button>
+
+        <footer class="postInteractions flex flex-row items-center gap-2 mt-4">
+            <input type="text" placeholder="Write a comment..." class="border-1 border-gray-600 rounded-lg px-2 flex-1">
+            <button type="button" class="commentButton border-1 border-gray-600 rounded-lg px-2 bg-gray-300 cursor-pointer">Comment</button>
+            <button type="button" class="likeButton border-1 border-gray-600 rounded-lg px-2 bg-gray-300 cursor-pointer">Like</button>
         </footer>
     `;
 
@@ -125,15 +158,14 @@ function createPostElement(post) {
     article.querySelector(".postTimestamp").textContent = timeAgo(post.created_at);
     article.querySelector(".postBody").textContent = post.content || "";
 
-    /* only show delete button with elipsis menu wrapper for post author */
     if (Number(post.userID) === currentUser.userID) {
         const menuWrapper = document.createElement("div");
-        menuWrapper.className = "postMenuWrapper";
+        menuWrapper.className = "postMenuWrapper relative";
 
         menuWrapper.innerHTML = `
-            <button type="button" class="postMenuBtn" aria-label="Post options">&#8942;</button>
-            <div class="postMenuDropdown">
-                <button type="button" class="deletePostButton">Delete Post</button>
+            <button type="button" class="postMenuBtn px-2 font-bold cursor-pointer" aria-label="Post options">&#8942;</button>
+            <div class="postMenuDropdown hidden absolute left-1/2 -translate-x-1/2 mt-2 bg-white border-1 border-gray-600 rounded-lg shadow-lg z-10">
+                <button type="button" class="deletePostButton px-4 py-2 text-left cursor-pointer">Delete</button>
             </div>
         `;
 
@@ -141,14 +173,12 @@ function createPostElement(post) {
         const dropdown = menuWrapper.querySelector(".postMenuDropdown");
         const deleteBtn = menuWrapper.querySelector(".deletePostButton");
 
-        // toggle dropdown open/closed
         menuBtn.addEventListener("click", (e) => {
             e.stopPropagation();
-            // close any other open post menus first
-            document.querySelectorAll(".postMenuDropdown.open").forEach(el => {
-                if (el !== dropdown) el.classList.remove("open");
+            document.querySelectorAll(".postMenuDropdown").forEach(el => {
+                if (el !== dropdown) el.classList.add("hidden");
             });
-            dropdown.classList.toggle("open");
+            dropdown.classList.toggle("hidden");
         });
 
         deleteBtn.addEventListener("click", () => deletePost(post.postID));
@@ -159,17 +189,19 @@ function createPostElement(post) {
     return article;
 }
 
-// GET a cluster of feed posts (GET /posts/feed/<uint>)
+// GET feed posts (GET /posts/feed/<uint>)
 async function loadMorePosts() {
     if (isLoading || !hasMorePosts || !postsContainer) {
         return;
     }
-    isLoading = true;
-    if (feedLoadingMessage) {
-        feedLoadingMessage.style.display = "block"; 
-    }
 
     const currentUser = getLoggedInUser();
+    if (!currentUser.userID) return;
+
+    isLoading = true;
+    if (feedLoadingMessage) {
+        feedLoadingMessage.classList.remove("hidden");
+    }
 
     try {
         const response = await fetch(`/posts/feed/${currentUser.userID}?limit=${limit}&offset=${offset}`);
@@ -185,7 +217,6 @@ async function loadMorePosts() {
 
         offset += posts.length;
 
-        // If fewer posts came back than we asked for, end of the feed
         if (posts.length < limit) {
             hasMorePosts = false;
         }
@@ -194,15 +225,14 @@ async function loadMorePosts() {
     } finally {
         isLoading = false;
         if (feedLoadingMessage) {
-            feedLoadingMessage.style.display = "none";
+            feedLoadingMessage.classList.add("hidden");
         }
     }
 }
 
-// create a new post (POST /posts/create)
+// Create a new post (POST /posts/create)
 if (createPostButton && newPostContent) {
     createPostButton.addEventListener("click", async () => {
-    
         const content = newPostContent.value.trim();
         if (!content) {
             return;
@@ -226,9 +256,16 @@ if (createPostButton && newPostContent) {
             }
 
             const createdPost = await response.json();
-            if (!createPostButton.given_name && currentUser.given_name) {
-                createdPost.given_name = currentUser.given_name;
-                createdPost.surname = currentUser.surname;
+            if (!createdPost.given_name) {
+                const nameHeader = document.getElementById("loggedInUserName");
+                const fullName = currentUser.given_name
+                    ? `${currentUser.given_name} ${currentUser.surname}`.trim()
+                    : (nameHeader ? nameHeader.innerText.trim() : "");
+                if (fullName && fullName !== "User Name") {
+                    const parts = fullName.split(" ");
+                    createdPost.given_name = parts[0];
+                    createdPost.surname = parts.slice(1).join(" ");
+                }
             }
 
             postsContainer.prepend(createPostElement(createdPost));
@@ -242,7 +279,7 @@ if (createPostButton && newPostContent) {
     });
 }
 
-// delete a post (DELETE /posts/delete/<uint>)
+// Delete a post (DELETE /posts/delete/<uint>)
 async function deletePost(postID) {
     try {
         const response = await fetch(`/posts/delete/${postID}`, {
@@ -263,19 +300,14 @@ async function deletePost(postID) {
     }
 }
 
-// load initial posts when home page opens
 loadMorePosts();
 
-// trigger the next set of posts when scrolling near the bottom.
-if (newsFeedColumn) {
-    newsFeedColumn.addEventListener("scroll", () => {
-        if (newsFeedColumn.scrollTop + newsFeedColumn.clientHeight >= newsFeedColumn.scrollHeight - 200) {
-            loadMorePosts();        
-        }
-    });
-}
+window.addEventListener("scroll", () => {
+    if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 200) {
+        loadMorePosts();
+    }
+});
 
-/* clicking anywhere on the page closes the drop down menu */
 document.addEventListener("click", () => {
-    document.querySelectorAll(".postMenuDropdown.open").forEach(el => el.classList.remove("open"));
+    document.querySelectorAll(".postMenuDropdown").forEach(el => el.classList.add("hidden"));
 });

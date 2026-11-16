@@ -17,6 +17,7 @@ config.json
 *.env
 *.sql
 !schema.sql
+profile_pictures/*
 
 # Package Managers
 vcpkg_installed/

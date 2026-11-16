@@ -166,14 +166,19 @@ Post Post::getPostByID(unsigned int postID) {
         auto conn = db.getConnection();
         std::unique_ptr<sql::Statement> stmt(conn->createStatement());
 
-        std::string query = "SELECT * FROM posts WHERE postID = " + std::to_string(postID);
+        std::string query = "SELECT p.*, u.given_name, u.surname "
+                            "FROM posts p "
+                            "JOIN user_profile u ON p.userID = u.userID "
+                            "WHERE p.postID = " + std::to_string(postID);
         std::unique_ptr<sql::ResultSet> res(stmt->executeQuery(query));
         if (res->next()) {
             return Post(
                 res->getUInt("postID"),
                 res->getUInt("userID"),
-                res->isNull("content")  ? "" : res->getString("content"),
-                res->getString("created_at")
+                res->isNull("content") ? "" : res->getString("content"),
+                res->getString("created_at"),
+                res->isNull("given_name") ? "" : res->getString("given_name"),
+                res->isNull("surname") ? "" : res->getString("surname")
             );
         }
     } catch (sql::SQLException &e) {

@@ -54,19 +54,20 @@ PROGRAMMER: Mary Kemner
 
   <body class="bg-[rgb(235,235,235)]">
     <div class="bg-[#aaaaaa] w-full max-w-full h-[2.5em] flex items-center px-[1em] m-0 justify-between gap-[0.5em]">
-            <button type="button" id="settingsButton" class="w-[2em] h-auto cursor-pointer">
-                <img src="../assets/settings-icon.jpg" alt="settings icon" class="rounded-lg">
-            </button>
-            <div class="searchContainer flex flex-row items-center gap-2">
-                <input type="text" placeholder="John Doe" id="searchUsersBar" class="border-2 border-gray-600 rounded-lg px-2 bg-white w-75">
-                <button type="button" id="searchButton" class="border-2 border-gray-600 rounded-lg px-2 bg-gray-300 w-20 cursor-pointer">Search</button>
-            </div>
-            <button type="button" id="logoutButton" class="w-[2em] h-[2em] cursor-pointer">
-                <img src="../assets/exit-icon.png" alt="exit icon" class="rounded-lg w-[2em] h-[2em]">
-            </button>
+        <button type="button" id="settingsButton" class="w-[2em] h-auto cursor-pointer">
+            <img src="../assets/settings-icon.jpg" alt="settings icon" class="rounded-lg">
+        </button>
+        <div class="searchContainer flex flex-row items-center gap-2">
+            <input type="text" placeholder="John Doe" id="searchUsersBar" class="border-2 border-gray-600 rounded-lg px-2 bg-white w-75">
+            <button type="button" id="searchButton" class="border-2 border-gray-600 rounded-lg px-2 bg-gray-300 w-20 cursor-pointer">Search</button>
+        </div>
+        <button type="button" id="logoutButton" class="w-[2em] h-[2em] cursor-pointer">
+            <img src="../assets/exit-icon.png" alt="exit icon" class="rounded-lg w-[2em] h-[2em]">
+        </button>
     </div>
 
     <div class="homePage grid gap-3 md:grid-cols-2 lg:grid-cols-4 min-h-[calc(100vh-2.5em)] p-3">
+        <!-- Left Column: User Profile -->
         <div class="userProfile bg-white flex flex-col items-center border-2 border-gray-600 rounded-lg block text-center md:col-span-2 lg:col-span-1">
             <div id="dragAndDrop" class="relative border-1 max-w-fill w-[10em] h-[10em] mt-[2em] rounded-lg mx-auto border-[0.2em] border-solid border-gray-600">
                 <img src="" alt="user profile" id="loggedInUserProfilePic" class="z-10 max-h-full min-h-0 absolute hidden object-cover w-[10em] h-[10em] rounded-sm">
@@ -85,36 +86,22 @@ PROGRAMMER: Mary Kemner
             </div>
         </div>
 
-        <div class="newsFeed bg-white flex flex-col items-center border-2 border-gray-600 rounded-lg block text-center shadow-lg md:col-span-2 lg:col-span-2">
-            <article class="newsPost border-2 border-gray-600 rounded-lg p-4 mt-[2em] ml-[2em] mr-[2em] w-[90%] h-auto">
-                <header class="postHeader flex flex-row items-center gap-4 mb-4">
-                    <img src="" alt="post author image" id="postAuthorImage" class="w-[3em] h-[3em] rounded-lg border-1 border-gray-600">
-                    <h4 id="postAuthorName" class="font-bold">Author Name</h4>
-                </header>
-
-                <div class="postContent">
-                    <figure>
-                        <img src="" alt="post image" id="postImage" class="w-full h-[15em] rounded-lg border-1 border-gray-600">
-                        <figcaption id="postCaption" class="items-start text-left my-2">Caption</figcaption>
-                    </figure>
-                </div>
-            </div>
-
-                <footer class="postInteractions">
-                    <input type="text" id="comment" placeholder="Write a comment..." class="border-1 border-gray-600 rounded-lg px-2 w-[74%] mb-2">
-                    <button type="button" id="commentButton" class="border-1 border-gray-600 rounded-lg px-2 bg-gray-300 cursor-pointer">Comment</button>
-                    <button type="button" id="likeButton" class="border-1 border-gray-600 rounded-lg px-2 bg-gray-300 cursor-pointer">Like</button>
-                </footer>
-            </article>
-            <div class="createPostSection border-2 border-gray-600 rounded-lg mt-4 w-[90%] min-h-[5em] p-4 flex flex-row items-center">
+        <!-- Center Column: Create Post & News Feed -->
+        <div class="newsFeed bg-white flex flex-col items-center border-2 border-gray-600 rounded-lg text-center shadow-lg md:col-span-2 lg:col-span-2 pb-4">
+            <div class="createPostSection border-2 border-gray-600 rounded-lg mt-6 w-[90%] min-h-[5em] p-4 flex flex-row items-center justify-between gap-2">
                 <div class="postPhoto">
                     <img src="" alt="user post image" id="userPostImage" class="w-[5em] h-[3em] rounded-lg border-1 border-gray-600 border-dotted mr-1">
                 </div>
-                <input type="text" id="postInfo" placeholder="What's on your mind?" class="border-1 border-gray-600 rounded-lg px-2 w-[66%]">
+                <input type="text" id="newPostContent" placeholder="What's on your mind?" class="border-1 border-gray-600 rounded-lg px-2 flex-1">
                 <button type="button" id="createPostButton" class="border-1 border-gray-600 rounded-lg px-2 bg-gray-300 cursor-pointer ml-1">Create Post</button>
             </div>
+
+            <div id="postsContainer" class="w-full flex flex-col items-center"></div>
+
+            <p id="feedLoadingMessage" class="text-gray-500 my-4 hidden">Loading posts...</p>
         </div>
-        <a href="/messages">Open Messages</a>
+
+        <!-- Right Column: Friends List -->
         <div class="friendsList px-5 bg-white flex flex-col items-center border-2 border-gray-600 rounded-lg block text-center shadow-lg md:col-span-2 lg:col-span-1">
             <h3 id="friendsTitle" class="font-bold text-2xl mt-6">Friends List</h3>
             <ul id="friendsList">
@@ -123,9 +110,10 @@ PROGRAMMER: Mary Kemner
                 <li class="mt-5 border-1 border-gray-600 rounded-lg w-70 p-2 bg-gray-200">Friend 3</li>
             </ul>
             <hr class="w-full mt-8 border-gray-600">
-            <a href="MessageSystem.html" class="mt-5 text-blue-500 underline">Open Messages</a>
+            <a href="/messages" class="mt-5 text-blue-500 underline">Open Messages</a>
         </div>
     </div>
+
     <script src="/static/homePage.js"></script>
     <script src="/static/feed.js"></script>
   </body>
