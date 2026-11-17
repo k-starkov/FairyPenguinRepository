@@ -88,7 +88,14 @@ PROGRAMMER: Rishi Kathram
             profile picture path in the MySQL database.
             Added error handling for database failures.
 
-
+PROGRAMMER: Kristofer Starkov
+17NOV2026:  Reverted code and fixed a bug in saveToDatabase() where
+            it would skip email and password format checks.
+            Added prepared statements to saveToDatabase to prevent sql bug
+            if a user were to use and apostrophe in their bio.
+            Fixed a bug in isValidEmail() where the domain could be anywhere
+            in the users email. Before: user@gmail.combatwarrior = valid
+            Now, it checks that the domain is the last substring in the email.
 
 **************************************************************/
 #include <iostream>
@@ -182,7 +189,8 @@ bool User::isValidEmail(const std::string& email_address) {
                                     "@hotmail.com", "@aol.com", "@asrcfederal.com", "@rowan.edu"};
     for (const auto& domain : validEmails) {
         if (email_address.find(domain) != std::string::npos
-                && email_address.find(domain) != 0) {
+                && email_address.find(domain) != 0
+                && email_address.substr(email_address.find(domain)) == domain) {
             return true;
         }
     }
@@ -207,8 +215,8 @@ bool User::isValidPassword(const std::string& password_hash) {
 
 // Database Interaction Functions CRUD
 bool User::saveToDatabase() {
-    if (this->userID == 0 &&
-    (!isValidEmail(this->email_address) || !isValidPassword(this->password_hash))) {
+    if (!isValidEmail(this->email_address) ||
+        !isValidPassword(this->password_hash)) {
     return false;
 }
     try {
@@ -217,40 +225,52 @@ bool User::saveToDatabase() {
         std::unique_ptr<sql::Statement> stmt(conn->createStatement());
 
         if (this->userID == 0) {
-            std::string query =
+            std::unique_ptr<sql::PreparedStatement> stmt(
+                conn->prepareStatement(
                     "INSERT INTO user_profile (email_address, password_hash, given_name, surname, "
-                    "user_bio, profile_picture, color_scheme) VALUES ("
-                    "'" + this->email_address + "', "
-                    "'" + this->password_hash + "', "
-                    + sqlValue(given_name) + ", "
-                    + sqlValue(surname) + ", "
-                    + sqlValue(user_bio) + ", "
-                    + sqlValue(profile_picture) + ", "
-                    + sqlValue(color_scheme) + ")";
+                    "user_bio, profile_picture, color_scheme) VALUES (?, ?, ?, ?, ?, ?, ?)"
+                )
+            );
 
-            stmt->executeUpdate(query);
+            stmt->setString(1, this->email_address);
+            stmt->setString(2, this->password_hash);
+            stmt->setString(3, this->given_name);
+            stmt->setString(4, this->surname);
+            stmt->setString(5, this->user_bio);
+            stmt->setString(6, this->profile_picture);
+            stmt->setString(7, this->color_scheme);
 
-            std::unique_ptr<sql::ResultSet> res(stmt->executeQuery("SELECT LAST_INSERT_ID() AS userID"));
+            stmt->executeUpdate();
+
+            std::unique_ptr<sql::Statement> idStmt(conn->createStatement());
+            std::unique_ptr<sql::ResultSet> res(idStmt->executeQuery("SELECT LAST_INSERT_ID() AS userID"));
             if (res->next()) {
                 this->userID = res->getUInt("userID");
             }
 
         } else {
-            std::string query =
-            "UPDATE user_profile SET "
-            "email_address = '" + this->email_address + "', "
-            "password_hash = '" + this->password_hash + "', "
-            "given_name = " + sqlValue(this->given_name) + ", "
-            "surname = " + sqlValue(this->surname) + ", "
-            "user_bio = " + sqlValue(this->user_bio) + ", "
-            "profile_picture = " + sqlValue(this->profile_picture) + ", "
-            "color_scheme = " + sqlValue(this->color_scheme) + " "
-            "WHERE userID = " + std::to_string(this->userID);
+            std::unique_ptr<sql::PreparedStatement> stmt(
+                conn->prepareStatement(
+                    "UPDATE user_profile SET email_address = ?, password_hash = ?, given_name = ?, "
+                    "surname = ?, user_bio = ?, profile_picture = ?, color_scheme = ? "
+                    "WHERE userID = ?"
+                )
+            );
 
-            stmt->executeUpdate(query);
+            stmt->setString(1, this->email_address);
+            stmt->setString(2, this->password_hash);
+            stmt->setString(3, this->given_name);
+            stmt->setString(4, this->surname);
+            stmt->setString(5, this->user_bio);
+            stmt->setString(6, this->profile_picture);
+            stmt->setString(7, this->color_scheme);
+            stmt->setUInt(8, this->userID);
+
+            stmt->executeUpdate();
         }
         return true;
     } catch (sql::SQLException &e) {
+        std::cerr << "Error: " << e.what() << std::endl;
         return false;
     }
 }
@@ -301,6 +321,7 @@ bool User::deleteFromDatabase() {
 
         return true;
     } catch (sql::SQLException &e) {
+        std::cerr << "Error deleting user: " << e.what() << std::endl;
         return false;
     }
 }
@@ -357,10 +378,13 @@ User User::getUserByEmail(const std::string& email_address) {
     try {
         Database db;
         auto conn = db.getConnection();
-        std::unique_ptr<sql::Statement> stmt(conn->createStatement());
 
-        std::string query = "SELECT * FROM user_profile WHERE email_address = '" + email_address + "'";
-        std::unique_ptr<sql::ResultSet> res(stmt->executeQuery(query));
+        std::unique_ptr<sql::PreparedStatement> stmt(
+            conn->prepareStatement("SELECT * FROM user_profile WHERE email_address = ?")
+        );
+        stmt->setString(1, email_address);
+
+        std::unique_ptr<sql::ResultSet> res(stmt->executeQuery());
 
         if (res->next()) {
             return User(
