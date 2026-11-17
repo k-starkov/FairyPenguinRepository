@@ -25,7 +25,7 @@ form.onsubmit = async function(event) {
     };
 
     try {
-        let response = await fetch("/api/register", {
+        let response = await fetch("/user/register", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -33,9 +33,13 @@ form.onsubmit = async function(event) {
             body: JSON.stringify(user)
         });
 
-        let result = await response.json();
-        alert(result.message || "Registration failed");
-
+        if (response.status === 201) {
+            alert("Account created successfully!");
+            window.location.href = "/";
+        } else {
+            let errorMessage = await response.text();
+            alert(errorMessage);
+        }
     } catch (error) {
         alert("Cannot connect to the server");
     }
