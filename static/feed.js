@@ -44,6 +44,9 @@ PROGRAMMER: Kristofer Starkov
             giving them options to delete said post. (can contain edit option in the future)
             Added scrolling pagination.
             Refactored to comply with massive recent merges, and tailwindcss
+
+PROGRAMMER: Kristofer Starkov
+17NOV2026:  Added a feature to use a users profile picture as their avatar.
             
 *************************************************************/
 
@@ -134,7 +137,7 @@ function createPostElement(post) {
     article.innerHTML = `
         <header class="postHeader flex flex-row items-center justify-between mb-4">
             <div class="flex flex-row items-center gap-4">
-                <div class="postAvatar w-[3em] h-[3em] rounded-lg border-1 border-gray-600 bg-gray-200 flex items-center justify-center font-bold"></div>
+                <div class="postAvatar w-[3em] h-[3em] rounded-lg border-1 border-gray-600 bg-gray-200 flex items-center justify-center font-bold overflow-hidden shrink-0"></div>
                 <div>
                     <h4 class="postAuthorName font-bold"></h4>
                     <span class="postTimestamp text-xs text-gray-500"></span>
@@ -153,7 +156,25 @@ function createPostElement(post) {
         </footer>
     `;
 
-    article.querySelector(".postAvatar").textContent = initials;
+    const avatarEl = article.querySelector(".postAvatar");
+    avatarEl.style.width = "3em";
+    avatarEl.style.height = "3em";
+    avatarEl.style.overflow = "hidden";
+    avatarEl.style.flexShrink = "0";
+
+    if (post.profile_picture) {
+        const img = document.createElement("img");
+        img.src = post.profile_picture.replace("./profile_pictures/", "/profile/pictures/");
+        img.alt = `${fullName}'s profile picture`;
+        img.style.width = "100%";
+        img.style.height = "100%";
+        img.style.objectFit = "cover";
+        img.style.display = "block";
+        avatarEl.appendChild(img);
+    } else {
+        avatarEl.textContent = initials;
+    }
+
     article.querySelector(".postAuthorName").textContent = fullName;
     article.querySelector(".postTimestamp").textContent = timeAgo(post.created_at);
     article.querySelector(".postBody").textContent = post.content || "";

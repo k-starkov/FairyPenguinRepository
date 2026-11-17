@@ -14,7 +14,8 @@
 
         Post(postID, userID,            - Used for retrieving posts from the database.
             content, created_at,
-            givenName, surname)
+            givenName, surname,
+            profilePicture)
 
         Getters and Setters:            - Standard mutators for post properties.
 
@@ -40,7 +41,10 @@ PROGRAMMER: Kristofer Starkov
 8NOV2026:   Created initial Posts.hpp header file with private fields
             and function prototypes.
 
-13NOV2026   Updated this headerfile to reflect changes in Post.cpp
+13NOV2026:  Updated this headerfile to reflect changes in Post.cpp
+
+PROGRAMMER: Kristofer Starkov
+17NOV2026:  Updated constructor to include a user profile picture for their post avatar.
 
 *************************************************************/
 #pragma once
@@ -56,6 +60,7 @@ class Post {
         std::string created_at;
         std::string givenName;
         std::string surname;
+        std::string profilePicture;
 
     public:
         // constructors
@@ -65,7 +70,8 @@ class Post {
 
         Post(unsigned int postID, unsigned int userID,
             std::string content, std::string created_at,
-            std::string givenName = "", std::string surname = "");
+            std::string givenName = "", std::string surname = "",
+            std::string profilePicture = "");
 
         // getters and setters
         unsigned int getPostID() const;
