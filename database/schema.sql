@@ -30,6 +30,10 @@ PROGRAMMER: Kristofer Starkov
 
             Changed the name of the database from
             fairypenguindb to vibenest_db.
+
+PROGRAMMER: Kristofer Starkov
+18NOV2026:  Added a `requested_by` column to `friendships` table.
+            This fixes a bug in the models/Friendship.cpp acceptFriendRequest() function.
             
 *************************************************************/
 
@@ -86,12 +90,15 @@ CREATE TABLE `vibenest_db`.`friendships` (
     `userID_lower` INT UNSIGNED NOT NULL,
     `userID_higher` INT UNSIGNED NOT NULL,
     `status` ENUM('pending', 'accepted', 'blocked') NOT NULL DEFAULT 'pending',
+    `requested_by` INT UNSIGNED NOT NULL,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`userID_lower`, `userID_higher`),
     KEY `idx_higher_lower` (`userID_higher`, `userID_lower`),
     CONSTRAINT `fk_friendships_lower` FOREIGN KEY (`userID_lower`) 
         REFERENCES `vibenest_db`.`user_profile` (`userID`) ON DELETE CASCADE,
     CONSTRAINT `fk_friendships_higher` FOREIGN KEY (`userID_higher`) 
+        REFERENCES `vibenest_db`.`user_profile` (`userID`) ON DELETE CASCADE,
+    CONSTRAINT `fk_friendships_requested_by` FOREIGN KEY (`requested_by`) 
         REFERENCES `vibenest_db`.`user_profile` (`userID`) ON DELETE CASCADE,
     CONSTRAINT `chk_id_order` CHECK (`userID_lower` < `userID_higher`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
