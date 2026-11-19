@@ -41,6 +41,8 @@ PROGRAMMER: Mary Kemner
 PROGRAMMER: Mary Kemner
 19NOV2026:  Changed alternative text for light/dark button image
             to light/dark icon.
+            Moved assets folder into static folder and updated image
+            paths accordingly.
 
 ---------------------------------------------------------------------->
 
@@ -74,7 +76,7 @@ PROGRAMMER: Mary Kemner
 
   <body class="createAccountPage md:overflow-hidden bg-[rgb(235,235,235)] dark:bg-[rgb(20,20,20)] transition-colors duration-200">
     <button type="button" id="lightDarkModeButton" class="transition-colors duration-200 w-[3em] h-auto cursor-pointer absolute md:top-2 md:left-2 top-1.5 left-1/2 -translate-x-1/2 md:-translate-x-0">
-        <img src="/assets/light-dark-mode.jpg" alt="light/dark icon" class="transition-colors duration-200 rounded-lg invert-0 dark:invert">
+        <img src="../static/assets/light-dark-mode.jpg" alt="light/dark icon" class="transition-colors duration-200 rounded-lg invert-0 dark:invert">
     </button>
 
     <div class="createAccountForm transition-colors duration-200 w-4/5 max-w-[600px] md:max-h-[calc(100dvh-50px)] min-h-[calc(100dvh-90px)] md:min-h-[calc(100dvh-30px)] mx-auto mt-15 md:mt-3 -mg-3 p-4 md:p-6 bg-white dark:bg-[rgb(50,50,50)] border-2 border-gray-600 rounded-lg">
