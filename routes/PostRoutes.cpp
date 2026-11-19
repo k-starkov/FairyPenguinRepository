@@ -19,29 +19,64 @@ PROGRAMMER: Kristofer Starkov
             defined CROW_BP_ROUTE for post actions such as creating,
             updating, viewing posts and post feed from friends.
 
+PROGRAMMER: Kristofer Starkov
+18NOV2026:  Updated ROUTE("/create") to include SessionManage, and changed it to a multipart message.
+            This allows a user to upload media to their posts.
+
 *************************************************************/
 #include "PostRoutes.hpp"
 #include "models/Post.hpp"
+#include "storage/MediaStorage.hpp"
+#include "auth/SessionManager.hpp"
 
 crow::Blueprint createPostBlueprint() {
     crow::Blueprint postBlueprint("posts");
 
     CROW_BP_ROUTE(postBlueprint, "/create").methods(crow::HTTPMethod::POST)
     ([](const crow::request& req) {
-        auto jsonData = crow::json::load(req.body);
-        if (!jsonData || !jsonData.has("userID") || !jsonData.has("content")) {
-            return crow::response(400, "Missing required post fields.");
+        unsigned int userID = SessionManager::getLoggedInUserID(req);
+        if (userID == 0) {
+            return crow::response(401, "Please log in first.");
         }
 
-        unsigned int userID = jsonData["userID"].u();
-        std::string content = jsonData["content"].s();
+        crow::multipart::message msg(req);
+        std::string content;
+        std::vector<crow::multipart::part> mediaParts;
 
-        if (userID == 0 || content.empty()) {
-            return crow::response(400, "Invalid user ID or empty post content.");
+        for(const auto& part : msg.parts) {
+            auto fileInfoHeader = part.get_header_object("Content-Disposition");
+            if(!fileInfoHeader.params.count("name")) {
+                continue;
+            }
+            const std::string& fieldName = fileInfoHeader.params.at("name");
+            if (fieldName == "content") {
+                content = part.body;
+            } else if (fieldName == "media" && !part.body.empty()) {
+                mediaParts.push_back(part);
+            }
+        }
+
+        if (content.empty() && mediaParts.empty()) {
+            return crow::response(400, "Post must contain text or media." );
         }
 
         Post newPost(userID, content);
+
+        for (const auto& part : mediaParts) {
+            SavedMediaResult savedMedia = MediaStorage::saveFile(part, "posts", userID);
+            if (!savedMedia.success) {
+                for (const std::string& url : newPost.getMediaURLs()) {
+                    MediaStorage::deleteFile(url);
+                }
+                return crow::response(400, savedMedia.errorMessage);
+            }
+            newPost.addMedia(savedMedia.contentType, savedMedia.mediaURL);
+        }
+
         if (!newPost.saveToDatabase()) {
+            for (const std::string& url : newPost.getMediaURLs()) {
+                MediaStorage::deleteFile(url);
+            }
             return crow::response(500, "Failed to save post to database.");
         }
         
@@ -51,7 +86,12 @@ crow::Blueprint createPostBlueprint() {
 
     
     CROW_BP_ROUTE(postBlueprint, "/delete/<uint>").methods(crow::HTTPMethod::Delete)
-    ([](unsigned int postID) {
+    ([](const crow::request& req, unsigned int postID) {
+        unsigned int userID = SessionManager::getLoggedInUserID(req);
+        if (userID == 0) {
+            return crow::response(401, "Please log in first.");
+        }
+
         if (postID == 0) {
             return crow::response(400, "Invalid post ID.");
         }
@@ -59,6 +99,10 @@ crow::Blueprint createPostBlueprint() {
         Post post = Post::getPostByID(postID);
         if (post.getPostID() == 0) {
             return crow::response(404, "Post not found.");
+        }
+
+        if (post.getUserID() != userID) {
+            return crow::response(403, "You are not authorized to delete this post.");
         }
 
         if (!post.deleteFromDatabase()) {

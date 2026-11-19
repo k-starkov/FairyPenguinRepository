@@ -68,9 +68,14 @@ SavedMediaResult MediaStorage::saveFile(const crow::multipart::part& filePart,
     }
 
     // create the directory path
+    for (char& c : originalName) {
+        if (c == ' ') {
+            c = '_';
+        }
+    }
     static unsigned int fileCounter = 0;
     std:: string timestampedName = std::to_string(std::time(nullptr)) + "_" +
-                                    std::to_string(++fileCounter) + originalName;
+                                    std::to_string(++fileCounter) + "_" + originalName;
 
     std::string userUploadDir = "uploads/" + subfolder + "/user_" + std::to_string(userID);
     std::filesystem::create_directories(userUploadDir);

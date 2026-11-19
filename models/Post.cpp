@@ -60,9 +60,17 @@ PROGRAMMER: Kristofer Starkov
 PROGRAMMER: Kristofer Starkov
 17NOV2026:  Added prepared statements to saveToDatabase();
             Updated post to include a users avatar.
+
+PROGRAMMER: Kristofer Starkov
+19NOV2026:  Updated to include media in posts.
+            Added vectors for media information (type/url)
+            Updated saveToDatabase(), getPostByID(), getPostByUserID(),
+            getPostsFeed(), toJSON().
+            
 *************************************************************/
 #include "Post.hpp"
 #include "database/Database.hpp"
+#include "storage/MediaStorage.hpp"
 #include <iostream>
 #include <cppconn/statement.h>
 #include <cppconn/resultset.h>
@@ -96,6 +104,14 @@ void Post::setContent(const std::string& content) {
 
 std::string Post::getCreatedAt() const { return created_at; }
 
+const std::vector<std::string>& Post::getMediaTypes() const { return mediaTypes; }
+const std::vector<std::string>& Post::getMediaURLs() const { return mediaURLs; }
+
+void Post::addMedia(const std::string& mediaType, const std::string& mediaURL) {
+    this->mediaTypes.push_back(mediaType);
+    this->mediaURLs.push_back(mediaURL);
+}
+
 bool Post::saveToDatabase() {
     try {
         Database db;
@@ -115,6 +131,21 @@ bool Post::saveToDatabase() {
             std::unique_ptr<sql::ResultSet> res(idStmt->executeQuery("SELECT LAST_INSERT_ID() AS postID"));
             if (res->next()) {
                 this->postID = res->getUInt("postID");
+            }
+            
+            // if the post has media, insert it into post_media table
+            if (this->postID > 0) {
+                for (size_t i = 0; i < this->mediaURLs.size(); ++i) {
+                    std::unique_ptr<sql::PreparedStatement> mediaStmt(
+                        conn->prepareStatement(
+                            "INSERT INTO post_media (postID, media_type, mediaURL) VALUES (?, ?, ?)"
+                        )
+                    );
+                    mediaStmt->setUInt(1, this->postID);
+                    mediaStmt->setString(2, this->mediaTypes[i]);
+                    mediaStmt->setString(3, this->mediaURLs[i]);
+                    mediaStmt->executeUpdate();
+                }
             }
         } else {
             std::unique_ptr<sql::PreparedStatement> stmt(
@@ -142,10 +173,18 @@ bool Post::deleteFromDatabase() {
     try {
         Database db;
         auto conn = db.getConnection();
-        std::unique_ptr<sql::Statement> stmt(conn->createStatement());
 
+        std::unique_ptr<sql::Statement> stmt(conn->createStatement());
         std::string query = "DELETE FROM posts WHERE postID = " + std::to_string(this->postID);
-        stmt->executeUpdate(query);
+        
+        if (stmt->executeUpdate(query) == 0) {
+            return false;
+        }
+
+        for (const std::string& url : this->mediaURLs) {
+            MediaStorage::deleteFile(url);
+        }
+
         return true;
     } catch (sql::SQLException &e) {
         std::cerr << "Database error: " << e.what() << std::endl;
@@ -160,22 +199,39 @@ Post Post::getPostByID(unsigned int postID) {
         auto conn = db.getConnection();
         std::unique_ptr<sql::Statement> stmt(conn->createStatement());
 
-        std::string query = "SELECT p.*, u.given_name, u.surname, u.profile_picture "
+        std::string postQuery = "SELECT p.*, u.given_name, u.surname, u.profile_picture "
                             "FROM posts p "
                             "JOIN user_profile u ON p.userID = u.userID "
-                            "WHERE p.postID = " + std::to_string(postID);
-        std::unique_ptr<sql::ResultSet> res(stmt->executeQuery(query));
-        if (res->next()) {
-            return Post(
-                res->getUInt("postID"),
-                res->getUInt("userID"),
-                res->isNull("content") ? "" : res->getString("content"),
-                res->getString("created_at"),
-                res->isNull("given_name") ? "" : res->getString("given_name"),
-                res->isNull("surname") ? "" : res->getString("surname"),
-                res->isNull("profile_picture") ? "" : res->getString("profile_picture")
+                            "WHERE p.postID = " + std::to_string(postID) + " LIMIT 1";
+        std::unique_ptr<sql::ResultSet> postRes(stmt->executeQuery(postQuery));
+        if (!postRes->next()) {
+            return Post();
+        }
+
+        Post post(postRes->getUInt("postID"),
+            postRes->getUInt("userID"),
+            postRes->isNull("content") ? "" : postRes->getString("content"),
+            postRes->getString("created_at"),
+            postRes->isNull("given_name") ? "" : postRes->getString("given_name"),
+            postRes->isNull("surname") ? "" : postRes->getString("surname"),
+            postRes->isNull("profile_picture") ? "" : postRes->getString("profile_picture")
+        );
+        postRes.reset();
+
+        // get any media that may be attached
+        std::unique_ptr<sql::Statement> mediaStmt(conn->createStatement());
+        std::string mediaQuery = "SELECT media_type, mediaURL FROM post_media "
+                                 "WHERE postID = " + std::to_string(post.getPostID()) + " "
+                                 "ORDER BY mediaID ASC";
+        std::unique_ptr<sql::ResultSet> mediaRes(mediaStmt->executeQuery(mediaQuery));
+        while (mediaRes->next()) {
+            post.addMedia(
+                mediaRes->isNull("media_type") ? "" : mediaRes->getString("media_type"),
+                mediaRes->isNull("mediaURL")   ? "" : mediaRes->getString("mediaURL")
             );
         }
+        return post;
+
     } catch (sql::SQLException &e) {
         std::cerr << "Database error: " << e.what() << std::endl;
     }
@@ -188,18 +244,30 @@ std::vector<Post> Post::getPostsByUserID(unsigned int userID) {
         Database db;
         auto conn = db.getConnection();
         std::unique_ptr<sql::Statement> stmt(conn->createStatement());
+        std::unique_ptr<sql::Statement> mediaStmt(conn->createStatement());
 
-        std::string query = "SELECT * FROM posts WHERE userID = " + std::to_string(userID)
-        + " ORDER BY created_at DESC";
-        std::unique_ptr<sql::ResultSet> res(stmt->executeQuery(query));
+        std::string postQuery = "SELECT * FROM posts WHERE userID = " + std::to_string(userID)
+                          + " ORDER BY created_at DESC";
+        std::unique_ptr<sql::ResultSet> postRes(stmt->executeQuery(postQuery));
 
-        while (res->next()) {
-            posts.push_back(Post(
-                res->getUInt("postID"),
-                res->getUInt("userID"),
-                res->isNull("content")  ? "" : res->getString("content"),
-                res->getString("created_at")
-            ));
+        while (postRes->next()) {
+            Post post(postRes->getUInt("postID"),
+                postRes->getUInt("userID"),
+                postRes->isNull("content")  ? "" : postRes->getString("content"),
+                postRes->getString("created_at")
+            );
+
+            std::string mediaQuery = "SELECT media_type, mediaURL FROM post_media "
+                                "WHERE postID = " + std::to_string(post.getPostID()) + " "
+                                "ORDER BY mediaID ASC";
+            std::unique_ptr<sql::ResultSet> mediaRes(mediaStmt->executeQuery(mediaQuery));
+            while (mediaRes->next()) {
+                post.addMedia(
+                    mediaRes->isNull("media_type") ? "" : mediaRes->getString("media_type"),
+                    mediaRes->isNull("mediaURL")   ? "" : mediaRes->getString("mediaURL")
+                );
+            }
+            posts.push_back(post);
         }
     } catch (sql::SQLException &e) {
         std::cerr << "Database error: " << e.what() << std::endl;
@@ -217,7 +285,7 @@ std::vector<Post> Post::getPostsFeed(unsigned int userID, unsigned int limit, un
         Database db;
         auto conn = db.getConnection();
 
-        std::string query = "SELECT p.*, u.given_name, u.surname, u.profile_picture "
+        std::string postFeedQuery = "SELECT p.*, u.given_name, u.surname, u.profile_picture "
                             "FROM posts p "
                             "JOIN user_profile u ON p.userID = u.userID "
                             "WHERE p.userID IN ("
@@ -231,18 +299,30 @@ std::vector<Post> Post::getPostsFeed(unsigned int userID, unsigned int limit, un
                             "LIMIT " + std::to_string(limit) + " OFFSET " + std::to_string(offset);
         
         std::unique_ptr<sql::Statement> stmt(conn->createStatement());
-        std::unique_ptr<sql::ResultSet> res(stmt->executeQuery(query));
+        std::unique_ptr<sql::Statement> mediaStmt(conn->createStatement());
+        std::unique_ptr<sql::ResultSet> res(stmt->executeQuery(postFeedQuery));
 
         while (res->next()) {
-            postsFeed.push_back(Post(
-                res->getUInt("postID"),
+            Post post(res->getUInt("postID"),
                 res->getUInt("userID"),
                 res->isNull("content")          ? "" : res->getString("content"),
                 res->getString("created_at"),
                 res->isNull("given_name")       ? "" : res->getString("given_name"),
                 res->isNull("surname")          ? "" : res->getString("surname"),
                 res->isNull("profile_picture")  ? "" : res->getString("profile_picture")
-            ));
+            );
+
+            std::string mediaQuery = "SELECT media_type, mediaURL FROM post_media "
+                                    "WHERE postID = " + std::to_string(post.getPostID()) + " "
+                                    "ORDER BY mediaID ASC";
+            std::unique_ptr<sql::ResultSet> mediaRes(mediaStmt->executeQuery(mediaQuery));
+            while (mediaRes->next()) {
+                post.addMedia(
+                    mediaRes->isNull("media_type") ? "" : mediaRes->getString("media_type"),
+                    mediaRes->isNull("mediaURL")   ? "" : mediaRes->getString("mediaURL")
+                );
+            }
+            postsFeed.push_back(post);
         }
     } catch (sql::SQLException &e) {
         std::cerr << "Error loading feed: " << e.what() << std::endl;
@@ -259,5 +339,13 @@ crow::json::wvalue Post::toJSON() const {
     jsonObject["given_name"] = givenName;
     jsonObject["surname"] = surname;
     jsonObject["profile_picture"] = profilePicture;
+
+    crow::json::wvalue mediaArray = crow::json::wvalue::list();
+    for (size_t i = 0; i < mediaURLs.size(); ++i) {
+        mediaArray[i]["media_type"] = mediaTypes[i];
+        mediaArray[i]["mediaURL"] = mediaURLs[i];
+    }
+    jsonObject["media"] = std::move(mediaArray);
+
     return jsonObject;
 }

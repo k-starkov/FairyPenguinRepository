@@ -39,6 +39,9 @@
 # 14NOV2026:  Resolved merge conflicts
 #             Removed redundant .hpp file paths from 'build_executable'
 
+# PROGRAMMER: Kristofer Starkov
+# 18NOV2026:  Added MediaStorage.cpp and MediaRoutes.cpp to executable
+
 # # *************************************************************
 cmake_minimum_required(VERSION 3.14)
 project(VibeNestBackend)
@@ -77,8 +80,10 @@ add_executable(${PROJECT_NAME}
     routes/ProfileRoutes.cpp
     routes/FriendshipRoutes.cpp
     routes/PostRoutes.cpp
+    routes/MediaRoutes.cpp
     auth/SessionManager.cpp
     MessageController.cpp
+    storage/MediaStorage.cpp
 )
 
 # expose the header paths for compilation
