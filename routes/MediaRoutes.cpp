@@ -10,6 +10,12 @@
         Defines the createMediaBlueprint() function that returns a Crow Blueprint for Media Upload routes.
         Validates the file path.
 
+        - Checks if it's targeting the correct file path
+        - Checks if there isn't any malicious file names
+        - Validates the user folder and if the file exists
+        - Returns a static file from the directory passed into /<string>/<string>/<string>
+          (/parentFolder/userFolder/fileName = /uploads/user_?/[timestring]?[filename])
+
 **************************************************************
 REVISION HISTORY ABSTRACT
 
