@@ -81,6 +81,9 @@ PROGRAMMER: Rishi Kathram
 PROGRAMMER: Rishi Kathram
 15NOV2026:  Added a route to display uploaded profile pictures.
 
+PROGRAMMER: Kristofer Starkov
+21NOV2026:  
+
 *************************************************************/
 
 #include <crow.h>
@@ -89,6 +92,7 @@ PROGRAMMER: Rishi Kathram
 #include "routes/FriendshipRoutes.hpp"
 #include "MessageController.hpp"
 #include "routes/PostRoutes.hpp"
+#include "routes/MediaRoutes.hpp"
 
 int main() {
     crow::SimpleApp app;
@@ -120,11 +124,12 @@ int main() {
         return page.render();
     });
 
-    
+    crow::Blueprint mediaBlueprint = createMediaBlueprint();
     crow::Blueprint postBlueprint = createPostBlueprint();
     crow::Blueprint authBlueprint = createAuthBlueprint();
     crow::Blueprint profileBlueprint = createProfileBlueprint();
     crow::Blueprint friendshipBlueprint = createFriendshipBlueprint();
+    app.register_blueprint(mediaBlueprint);
     app.register_blueprint(postBlueprint);
     app.register_blueprint(authBlueprint);
     app.register_blueprint(profileBlueprint);

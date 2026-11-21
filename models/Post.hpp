@@ -46,8 +46,13 @@ PROGRAMMER: Kristofer Starkov
 PROGRAMMER: Kristofer Starkov
 17NOV2026:  Updated constructor to include a user profile picture for their post avatar.
 
+PROGRAMMER: Kristofer Starkov
+20NOV2026:  Updated fields to include media information stored in a Media vector.
+            Added get/set/add/clear Media functions.
+
 *************************************************************/
 #pragma once
+#include "models/Media.hpp"
 #include <string>
 #include <vector>
 #include <crow.h>
@@ -61,6 +66,7 @@ class Post {
         std::string givenName;
         std::string surname;
         std::string profilePicture;
+        std::vector<Media> mediaList;
 
     public:
         // constructors
@@ -84,12 +90,18 @@ class Post {
 
         std::string getCreatedAt() const;
 
+        const std::vector<Media>& getMediaList() const;
+        void setMediaList(const std::vector<Media>& mediaList);
+        void addMedia(const std::string& mediaType, const std::string& mediaURL);
+        void addMedia(const Media& media);
+        void clearMedia();
+
         bool saveToDatabase();
         bool deleteFromDatabase();
 
         static Post getPostByID(unsigned int postID);
         static std::vector<Post> getPostsByUserID(unsigned int userID);
-        static std::vector<Post> getPostsFeed(unsigned int userID, unsigned int limit = 50, unsigned int offset = 0);
+        static std::vector<Post> getPostsFeed(unsigned int userID, unsigned int limit = 20, unsigned int offset = 0);
 
         crow::json::wvalue toJSON() const;
 };

@@ -7,14 +7,14 @@
 
 *************************************************************
     RESPONSIBILITIES:
-        ("DOMContentLoaded")    - Checks the localStorage for a loggedInUserID passed from the login.
+        ("DOMContentLoaded")    - Checks the localStorage for a loggedInUserId passed from the login.
                                   If there is no userID, it redirects back to the LoginPage.html.
                                   It gets the /user/profile/<int> CROW_ROUTE to load the users profile details.
 
         ("saveBioButton")       - Adds functionality to the bio button. Targets the "loggedInUser" from localStorage
                                   redirects to the /user/profile/update_bio CROW_ROUTE to update and store user bio.
 
-        ("logoutButton")        - When the logout button is clicked, it deletes the loggedInUserID from local storage,
+        ("logoutButton")        - When the logout button is clicked, it deletes the loggedInUserId from local storage,
                                   and redirects back to the LoginPage.html.
 
 **************************************************************
@@ -66,7 +66,7 @@ document.addEventListener("DOMContentLoaded", async function() {
 
     document.getElementById("saveBioButton").onclick = async function() {
         let updatedBio = document.getElementById("loggedInUserBio").value;
-        let activeUserID = localStorage.getItem("loggedInUserID");
+        let activeUserID = localStorage.getItem("loggedInUserId");
 
         try {
             let response = await fetch('/profile/update_bio', {
@@ -173,7 +173,6 @@ document.addEventListener("DOMContentLoaded", async function() {
         }
     };
 });
-
 
 document.getElementById("logoutButton").onclick = async function() {
     try {
@@ -427,13 +426,13 @@ document.addEventListener("DOMContentLoaded", function() {
                 return;
             }
 
-            const loggedInUserID = Number(
+            const loggedInUserId = Number(
                 localStorage.getItem("loggedInUserId")
             );
 
             for (const user of users) {
                 // Do not show the logged-in user's own account
-                if (user.userID === loggedInUserID) {
+                if (user.userID === loggedInUserId) {
                     continue;
                 }
 

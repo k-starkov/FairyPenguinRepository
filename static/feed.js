@@ -47,6 +47,9 @@ PROGRAMMER: Kristofer Starkov
 
 PROGRAMMER: Kristofer Starkov
 17NOV2026:  Added a feature to use a users profile picture as their avatar.
+
+PROGRAMMER: Kristofer Starkov
+21NOV2026:  Updated to 
             
 *************************************************************/
 
@@ -83,35 +86,6 @@ function timeAgo(timestamp) {
     return postDate.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-
-function getLoggedInUser() {
-    const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
-    return {
-        userID: Number(localStorage.getItem("loggedInUserId") || storedUser.userID || localStorage.getItem("userID")),
-        given_name: storedUser.given_name || "",
-        surname: storedUser.surname || ""
-    };
-}
-
-function timeAgo(timestamp) {
-    if (!timestamp) return "Just now";
-
-    const postDate = new Date(timestamp.replace(" ", "T") + "Z");
-    const seconds = Math.floor((Date.now() - postDate.getTime()) / 1000);
-
-    if (isNaN(seconds) || seconds < 60) return "Just now";
-
-    const minutes = Math.floor(seconds / 60);
-    if (minutes < 60) return `${minutes}m ago`;
-
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h ago`;
-
-    const days = Math.floor(hours / 24);
-    if (days < 7) return `${days}d ago`;
-
-    return postDate.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
 
 let offset = 0;
 const limit = 20;
@@ -225,7 +199,9 @@ async function loadMorePosts() {
     }
 
     try {
-        const response = await fetch(`/posts/feed/${currentUser.userID}?limit=${limit}&offset=${offset}`);
+        const response = await fetch(`/posts/feed/${currentUser.userID}?limit=${limit}&offset=${offset}`, {
+            credentials: "same-origin"
+        });
         if (!response.ok) {
             throw new Error(await response.text());
         }
@@ -255,21 +231,31 @@ async function loadMorePosts() {
 if (createPostButton && newPostContent) {
     createPostButton.addEventListener("click", async () => {
         const content = newPostContent.value.trim();
-        if (!content) {
+        const mediaInput = document.getElementById("newPostMedia");
+        const hasFiles = mediaInput && mediaInput.files && mediaInput.files.length > 0;
+
+        if (!content && !hasFiles) {
             return;
         }
 
         const currentUser = getLoggedInUser();
+        const formData = new FormData();
+        if (content) {
+            formData.append("content", content);
+        }
+        if (hasFiles) {
+            for (const file of mediaInput.files) {
+                formData.append("media", file);
+            }
+        }
+
         createPostButton.disabled = true;
 
         try {
             const response = await fetch("/posts/create", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    userID: currentUser.userID,
-                    content: content
-                })
+                credentials: "same-origin",
+                body: formData
             });
 
             if (!response.ok) {
@@ -292,6 +278,7 @@ if (createPostButton && newPostContent) {
             postsContainer.prepend(createPostElement(createdPost));
             offset += 1;
             newPostContent.value = "";
+            if (mediaInput) mediaInput.value = "";
         } catch (error) {
             console.error("Failed to create post:", error);
         } finally {
@@ -304,7 +291,8 @@ if (createPostButton && newPostContent) {
 async function deletePost(postID) {
     try {
         const response = await fetch(`/posts/delete/${postID}`, {
-            method: "DELETE"
+            method: "DELETE",
+            credentials: "same-origin"
         });
 
         if (!response.ok) {
