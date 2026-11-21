@@ -15,8 +15,7 @@
         Post(postID, userID,            - Used for retrieving posts from the database.
             content, created_at,
             givenName, surname,
-            profilePicture,
-            mediaType, mediaURL)
+            profilePicture)
 
         Getters and Setters:            - Standard mutators for post properties.
 
@@ -48,11 +47,12 @@ PROGRAMMER: Kristofer Starkov
 17NOV2026:  Updated constructor to include a user profile picture for their post avatar.
 
 PROGRAMMER: Kristofer Starkov
-18NOV2026:  Updated fields to include media information stored in parallel vectors.
-            added getMediaTypes(), getMediaURLs(), and addMedia().
+20NOV2026:  Updated fields to include media information stored in a Media vector.
+            Added get/set/add/clear Media functions.
 
 *************************************************************/
 #pragma once
+#include "models/Media.hpp"
 #include <string>
 #include <vector>
 #include <crow.h>
@@ -66,8 +66,7 @@ class Post {
         std::string givenName;
         std::string surname;
         std::string profilePicture;
-        std::vector<std::string> mediaTypes;
-        std::vector<std::string> mediaURLs;
+        std::vector<Media> mediaList;
 
     public:
         // constructors
@@ -91,9 +90,11 @@ class Post {
 
         std::string getCreatedAt() const;
 
-        const std::vector<std::string>& getMediaTypes() const;
-        const std::vector<std::string>& getMediaURLs() const;
+        const std::vector<Media>& getMediaList() const;
+        void setMediaList(const std::vector<Media>& mediaList);
         void addMedia(const std::string& mediaType, const std::string& mediaURL);
+        void addMedia(const Media& media);
+        void clearMedia();
 
         bool saveToDatabase();
         bool deleteFromDatabase();
