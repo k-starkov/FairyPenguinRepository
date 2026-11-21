@@ -101,7 +101,7 @@ class Post {
 
         static Post getPostByID(unsigned int postID);
         static std::vector<Post> getPostsByUserID(unsigned int userID);
-        static std::vector<Post> getPostsFeed(unsigned int userID, unsigned int limit = 50, unsigned int offset = 0);
+        static std::vector<Post> getPostsFeed(unsigned int userID, unsigned int limit = 20, unsigned int offset = 0);
 
         crow::json::wvalue toJSON() const;
 };
