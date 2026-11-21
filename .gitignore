@@ -18,6 +18,7 @@ config.json
 *.sql
 !schema.sql
 profile_pictures/*
+uploads/*
 
 # Package Managers
 vcpkg_installed/

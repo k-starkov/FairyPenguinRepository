@@ -42,6 +42,9 @@
 # PROGRAMMER: Kristofer Starkov
 # 18NOV2026:  Added MediaStorage.cpp and MediaRoutes.cpp to executable
 
+# PROGRAMMER: Kristofer Starkov
+# 21NOV2026:  Added Media.cpp to executable.
+
 # # *************************************************************
 cmake_minimum_required(VERSION 3.14)
 project(VibeNestBackend)
@@ -76,6 +79,7 @@ add_executable(${PROJECT_NAME}
     models/User.cpp
     models/Post.cpp
     models/Friendship.cpp
+    models/Media.cpp
     routes/AuthRoutes.cpp
     routes/ProfileRoutes.cpp
     routes/FriendshipRoutes.cpp
