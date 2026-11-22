@@ -1,4 +1,4 @@
-/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
+/*! tailwindcss v4.3.4 | MIT License | https://tailwindcss.com */
 @layer properties;
 @layer theme, base, components, utilities;
 @layer theme {
@@ -197,38 +197,23 @@
   .relative {
     position: relative;
   }
-  .inset-0 {
-    inset: 0px;
-  }
   .top-1\.5 {
     top: calc(var(--spacing) * 1.5);
-  }
-  .bottom-0 {
-    bottom: 0px;
-  }
-  .left-0 {
-    left: 0px;
   }
   .left-1\/2 {
     left: calc(1 / 2 * 100%);
   }
+  .z-0 {
+    z-index: 0;
+  }
+  .z-1 {
+    z-index: 1;
+  }
+  .z-10 {
+    z-index: 10;
+  }
   .z-20 {
     z-index: 20;
-  }
-  .col-span-2 {
-    grid-column: span 2 / span 2;
-  }
-  .col-start-1 {
-    grid-column-start: 1;
-  }
-  .col-start-2 {
-    grid-column-start: 2;
-  }
-  .row-start-1 {
-    grid-row-start: 1;
-  }
-  .row-start-2 {
-    grid-row-start: 2;
   }
   .container {
     width: 100%;
@@ -266,20 +251,20 @@
   .my-2 {
     margin-block: calc(var(--spacing) * 2);
   }
-  .my-4 {
-    margin-block: calc(var(--spacing) * 4);
-  }
   .my-5 {
     margin-block: calc(var(--spacing) * 5);
+  }
+  .my-7 {
+    margin-block: calc(var(--spacing) * 7);
+  }
+  .my-\[2em\] {
+    margin-block: 2em;
   }
   .-mt-4 {
     margin-top: calc(var(--spacing) * -4);
   }
   .mt-2 {
     margin-top: calc(var(--spacing) * 2);
-  }
-  .mt-3 {
-    margin-top: calc(var(--spacing) * 3);
   }
   .mt-4 {
     margin-top: calc(var(--spacing) * 4);
@@ -290,11 +275,17 @@
   .mt-6 {
     margin-top: calc(var(--spacing) * 6);
   }
+  .mt-7 {
+    margin-top: calc(var(--spacing) * 7);
+  }
   .mt-8 {
     margin-top: calc(var(--spacing) * 8);
   }
   .mt-10 {
     margin-top: calc(var(--spacing) * 10);
+  }
+  .mt-11 {
+    margin-top: calc(var(--spacing) * 11);
   }
   .mt-15 {
     margin-top: calc(var(--spacing) * 15);
@@ -302,11 +293,23 @@
   .mt-\[1em\] {
     margin-top: 1em;
   }
+  .mt-\[2em\] {
+    margin-top: 2em;
+  }
+  .mt-auto {
+    margin-top: auto;
+  }
   .mr-1 {
     margin-right: var(--spacing);
   }
+  .mr-\[2em\] {
+    margin-right: 2em;
+  }
   .-mb-\[1em\] {
     margin-bottom: calc(1em * -1);
+  }
+  .mb-2 {
+    margin-bottom: calc(var(--spacing) * 2);
   }
   .mb-4 {
     margin-bottom: calc(var(--spacing) * 4);
@@ -317,11 +320,14 @@
   .mb-10 {
     margin-bottom: calc(var(--spacing) * 10);
   }
+  .mb-\[2em\] {
+    margin-bottom: 2em;
+  }
   .ml-1 {
     margin-left: var(--spacing);
   }
-  .box-border {
-    box-sizing: border-box;
+  .ml-\[2em\] {
+    margin-left: 2em;
   }
   .block {
     display: block;
@@ -344,11 +350,23 @@
   .h-\[3em\] {
     height: 3em;
   }
+  .h-\[9em\] {
+    height: 9em;
+  }
+  .h-\[10em\] {
+    height: 10em;
+  }
+  .h-\[15em\] {
+    height: 15em;
+  }
   .h-auto {
     height: auto;
   }
-  .h-full {
-    height: 100%;
+  .max-h-full {
+    max-height: 100%;
+  }
+  .min-h-0 {
+    min-height: 0px;
   }
   .min-h-\[5em\] {
     min-height: 5em;
@@ -365,6 +383,9 @@
   .w-20 {
     width: calc(var(--spacing) * 20);
   }
+  .w-70 {
+    width: calc(var(--spacing) * 70);
+  }
   .w-75 {
     width: calc(var(--spacing) * 75);
   }
@@ -376,6 +397,15 @@
   }
   .w-\[5em\] {
     width: 5em;
+  }
+  .w-\[10em\] {
+    width: 10em;
+  }
+  .w-\[66\%\] {
+    width: 66%;
+  }
+  .w-\[74\%\] {
+    width: 74%;
   }
   .w-\[90\%\] {
     width: 90%;
@@ -392,14 +422,8 @@
   .max-w-full {
     max-width: 100%;
   }
-  .min-w-0 {
-    min-width: 0px;
-  }
   .flex-1 {
     flex: 1;
-  }
-  .flex-shrink {
-    flex-shrink: 1;
   }
   .-translate-x-1\/2 {
     --tw-translate-x: calc(calc(1 / 2 * 100%) * -1);
@@ -407,9 +431,6 @@
   }
   .cursor-pointer {
     cursor: pointer;
-  }
-  .grid-cols-2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .flex-col {
     flex-direction: column;
@@ -441,11 +462,11 @@
   .gap-4 {
     gap: calc(var(--spacing) * 4);
   }
+  .gap-6 {
+    gap: calc(var(--spacing) * 6);
+  }
   .gap-\[0\.5em\] {
     gap: 0.5em;
-  }
-  .overflow-hidden {
-    overflow: hidden;
   }
   .rounded-lg {
     border-radius: var(--radius-lg);
@@ -457,10 +478,6 @@
     border-top-left-radius: var(--radius-lg);
     border-top-right-radius: var(--radius-lg);
   }
-  .border {
-    border-style: var(--tw-border-style);
-    border-width: 1px;
-  }
   .border-1 {
     border-style: var(--tw-border-style);
     border-width: 1px;
@@ -469,9 +486,17 @@
     border-style: var(--tw-border-style);
     border-width: 2px;
   }
+  .border-\[0\.2em\] {
+    border-style: var(--tw-border-style);
+    border-width: 0.2em;
+  }
   .border-dotted {
     --tw-border-style: dotted;
     border-style: dotted;
+  }
+  .border-solid {
+    --tw-border-style: solid;
+    border-style: solid;
   }
   .border-gray-400 {
     border-color: var(--color-gray-400);
@@ -488,14 +513,17 @@
   .bg-\[rgb\(235\,235\,235\)\] {
     background-color: rgb(235,235,235);
   }
+  .bg-gray-200 {
+    background-color: var(--color-gray-200);
+  }
   .bg-gray-300 {
     background-color: var(--color-gray-300);
   }
   .bg-white {
     background-color: var(--color-white);
   }
-  .object-contain {
-    object-fit: contain;
+  .object-cover {
+    object-fit: cover;
   }
   .p-2 {
     padding: calc(var(--spacing) * 2);
@@ -511,6 +539,9 @@
   }
   .px-4 {
     padding-inline: calc(var(--spacing) * 4);
+  }
+  .px-5 {
+    padding-inline: calc(var(--spacing) * 5);
   }
   .px-\[1em\] {
     padding-inline: 1em;
@@ -617,8 +648,8 @@
     .md\:left-2 {
       left: calc(var(--spacing) * 2);
     }
-    .md\:col-span-1 {
-      grid-column: span 1 / span 1;
+    .md\:col-span-2 {
+      grid-column: span 2 / span 2;
     }
     .md\:-mx-6 {
       margin-inline: calc(var(--spacing) * -6);
@@ -699,20 +730,8 @@
     .lg\:col-span-2 {
       grid-column: span 2 / span 2;
     }
-    .lg\:col-start-2 {
-      grid-column-start: 2;
-    }
-    .lg\:col-start-4 {
-      grid-column-start: 4;
-    }
-    .lg\:row-start-1 {
-      grid-row-start: 1;
-    }
     .lg\:grid-cols-4 {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    .lg\:px-5 {
-      padding-inline: calc(var(--spacing) * 5);
     }
   }
   @media (prefers-color-scheme: dark) {
@@ -933,4 +952,228 @@
       --tw-duration: initial;
     }
   }
+}
+
+/* Mobile Search Bar and Create Post */
+@media (max-width: 767px) {
+
+    #searchUsersBar {
+        width: 100px;
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    #searchButton {
+        width: auto;
+        flex-shrink: 0;
+        padding: 4px 8px;
+    }
+
+    .createPostSection {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+    }
+
+    #newPostContent {
+        flex: 1 1 120px;
+        min-width: 0;
+    }
+
+    #createPostButton {
+        flex-shrink: 0;
+        margin-left: 0;
+        padding: 4px 8px;
+    }
+}
+
+
+/* Mobile homepage layout */
+@media (max-width: 767px) {
+
+    .homePage {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .userProfile {
+        grid-column: 1;
+        grid-row: 1;
+        min-width: 0;
+    }
+
+    .friendsList {
+        grid-column: 2;
+        grid-row: 1;
+        min-width: 0;
+        padding: 8px;
+    }
+
+    .newsFeed {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        min-width: 0;
+    }
+
+    /* Scroll inside Friends List */
+    #friendsList {
+        width: 100%;
+        max-height: 180px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 0;
+    }
+
+    /* Gray friend boxes */
+    #friendsList li {
+        width: 85% !important;
+        max-width: 100%;
+        margin: 15px auto !important;
+        padding: 10px;
+        box-sizing: border-box;
+        background-color: #e5e7eb;
+        border: 1px solid #6b7280;
+        border-radius: 8px;
+        text-align: center;
+        overflow-wrap: anywhere;
+    }
+
+    /* Profile picture */
+    #dragAndDrop {
+        width: 100%;
+        max-width: 10em;
+        aspect-ratio: 1;
+    }
+
+    #loggedInUserProfilePic {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+
+/* Mobile Search Bar and Create Post */
+/* Search Friends Dropdown */
+.searchContainer {
+    position: relative;
+}
+
+#searchResults {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 320px;
+    max-width: calc(100vw - 20px);
+    background: white;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+    padding: 12px;
+    z-index: 1000;
+    margin-top: 6px;
+}
+
+#searchResults.hidden {
+    display: none;
+}
+
+.search-result-count {
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 12px;
+}
+
+.search-result-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+}
+
+.search-result-avatar {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e5e7eb;
+    border: 1px solid #9ca3af;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 12px;
+}
+
+.search-result-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.search-result-button {
+    padding: 6px 10px;
+    background: #e5e7eb;
+    border: 1px solid #d1d5db;
+    border-radius: 7px;
+    font-size: 12px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.search-result-button:hover {
+    background: #d1d5db;
+}
+.userProfile {
+    align-items: center;
+}
+
+#dragAndDrop {
+    width: 144px;
+    height: 144px;
+    margin: 30px auto 0;
+    position: relative;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+#loggedInUserProfilePic {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#dragAndDrop > div {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    margin: 0;
+}
+
+#loggedInUserName {
+    margin: 28px 0 35px;
+    text-align: center;
+}
+
+.userBio {
+    width: 235px;
+    max-width: 90%;
+    margin: 0 auto;
+    align-items: stretch;
+}
+
+#loggedInUserBio {
+    width: calc(100% - 20px);
+    margin: 0 auto;
+}
+
+#saveBioButton {
+    align-self: flex-start;
 }

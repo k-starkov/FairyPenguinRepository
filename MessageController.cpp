@@ -65,13 +65,26 @@
                Checks accepted friendships before loading
                previous messages from MySQL. 
 
+    
+
+   22NOV2026:   Added Delete Chat for Me functionality.
+                Added an API route to record deleted chats.
+                Updated message history retrieval to hide
+                deleted messages for the logged-in user only.
+                Preserved messages and media for the other user.
+
+
 *************************************************************/
 
 #include "auth/SessionManager.hpp"
 #include "MessageController.hpp"
 #include "database/Database.hpp"
+#include "models/Media.hpp"
+#include "storage/MediaStorage.hpp"
+#include <filesystem>
 #include <cppconn/prepared_statement.h>
 #include <cppconn/resultset.h>
+#include <cppconn/statement.h>
 #include <iostream>
 #include <algorithm>
 #include <mutex>
@@ -79,6 +92,7 @@
 #include <unordered_set>
 #include <memory>
 #include <string>
+#include <stdexcept>
 
 // Keep track of logged-in WebSocket users
 static std::unordered_map<
@@ -89,6 +103,275 @@ static std::mutex usersMutex;
 
 
 void MessageController::registerRoutes(crow::SimpleApp& app) {
+    // Allow only message participants to view private images
+    CROW_ROUTE(app, "/api/messages/media/<string>/<string>")
+    .methods(crow::HTTPMethod::GET)
+    ([](const crow::request& req,
+        const std::string& userFolder,
+        const std::string& filename) {
+
+        int userID = SessionManager::getLoggedInUserID(req);
+
+        if (userID <= 0) {
+            return crow::response(401, "Please log in first.");
+        }
+
+        // Reject unsafe file paths
+        if (userFolder.rfind("user_", 0) != 0 ||
+            userFolder.find("..") != std::string::npos ||
+            filename.find("..") != std::string::npos ||
+            userFolder.find('/') != std::string::npos ||
+            filename.find('/') != std::string::npos ||
+            userFolder.find('\\') != std::string::npos ||
+            filename.find('\\') != std::string::npos) {
+            return crow::response(400, "Invalid media path.");
+        }
+
+        std::string mediaURL =
+            "/uploads/messages/" + userFolder + "/" + filename;
+
+        try {
+            Database db;
+            auto connection = db.getConnection();
+
+            // Verify that the user belongs to this conversation
+            std::unique_ptr<sql::PreparedStatement> statement(
+                connection->prepareStatement(
+                    "SELECT 1 FROM message_media mm "
+                    "JOIN messages m ON mm.messageID = m.messageID "
+                    "WHERE mm.mediaURL = ? "
+                    "AND (m.senderID = ? OR m.receiverID = ?) "
+                    "LIMIT 1"
+                )
+            );
+
+            statement->setString(1, mediaURL);
+            statement->setInt(2, userID);
+            statement->setInt(3, userID);
+
+            std::unique_ptr<sql::ResultSet> result(
+                statement->executeQuery()
+            );
+
+            if (!result->next()) {
+                return crow::response(403, "Access denied.");
+            }
+
+            std::string filePath = mediaURL.substr(1);
+
+            if (!std::filesystem::exists(filePath) ||
+                !std::filesystem::is_regular_file(filePath)) {
+                return crow::response(404, "Image not found.");
+            }
+
+            crow::response res;
+            res.set_static_file_info(filePath);
+            return res;
+
+        } catch (const sql::SQLException& e) {
+            std::cerr << "Private media access error: "
+                      << e.what() << std::endl;
+
+            return crow::response(500, "Database error.");
+        }
+    });
+    // Upload an image in a private message    
+    CROW_ROUTE(app, "/api/messages/upload")
+    .methods(crow::HTTPMethod::POST)
+    ([](const crow::request& req) {
+
+        int senderID = SessionManager::getLoggedInUserID(req);
+
+        if (senderID <= 0) {
+            return crow::response(401, "Please log in first.");
+        }
+
+        // Read the uploaded form data
+        crow::multipart::message msg(req);
+
+        int receiverID = 0;
+        bool hasReceiver = false;
+        bool hasImage = false;
+        const crow::multipart::part* imagePart = nullptr;
+
+        for (const auto& part : msg.parts) {
+            auto header = part.get_header_object("Content-Disposition");
+
+            if (!header.params.count("name")) {
+                continue;
+            }
+
+            std::string fieldName = header.params.at("name");
+
+            if (fieldName == "receiverID") {
+                try {
+                    size_t used = 0;
+                    receiverID = std::stoi(part.body, &used);
+
+                    if (used != part.body.size()) {
+                        return crow::response(400, "Invalid receiver ID.");
+                    }
+
+                    hasReceiver = true;
+                } catch (...) {
+                    return crow::response(400, "Invalid receiver ID.");
+                }
+            }
+
+if (fieldName == "media" && !part.body.empty()) {
+
+    // Maximum image size: 5 MB
+    if (part.body.size() > 5 * 1024 * 1024) {
+        return crow::response(413, "Image is too large. Maximum 5 MB.");
+    }
+
+    // Check image type
+    auto typeHeader = part.get_header_object("Content-Type").value;
+
+    if (typeHeader != "image/png" &&
+        typeHeader != "image/jpeg") {
+        return crow::response(400, "Only PNG and JPEG images are allowed.");
+    }
+
+    hasImage = true;
+    imagePart = &part;
+}
+        }
+
+        if (!hasReceiver || receiverID <= 0 || receiverID == senderID) {
+            return crow::response(400, "Invalid receiver.");
+        }
+
+        if (!hasImage) {
+            return crow::response(400, "Please select an image.");
+        }
+
+        // Check whether the receiver is an accepted friend
+        try {
+            Database db;
+            auto connection = db.getConnection();
+
+            std::unique_ptr<sql::PreparedStatement> checkFriend(
+                connection->prepareStatement(
+                    "SELECT 1 FROM friendships "
+                    "WHERE userID_lower = ? "
+                    "AND userID_higher = ? "
+                    "AND status = 'accepted'"
+                )
+            );
+
+            checkFriend->setInt(1, std::min(senderID, receiverID));
+            checkFriend->setInt(2, std::max(senderID, receiverID));
+
+            std::unique_ptr<sql::ResultSet> friendship(
+                checkFriend->executeQuery()
+            );
+
+            if (!friendship->next()) {
+                return crow::response(403, "Not an accepted friend.");
+            }
+
+        } catch (const sql::SQLException& e) {
+            std::cerr << "Image upload friendship check error: "
+                      << e.what() << std::endl;
+
+            return crow::response(500, "Database error.");
+        }
+
+        // Save the uploaded image 
+        SavedMediaResult savedImage =
+            MediaStorage::saveFile(*imagePart, "messages", senderID);
+
+        if (!savedImage.success) {
+            return crow::response(400, savedImage.errorMessage);
+        }
+
+        // Save the message and image information
+        try {
+            Database db;
+            auto connection = db.getConnection();
+
+            connection->setAutoCommit(false);
+
+            try {
+                // Create the message
+                std::unique_ptr<sql::PreparedStatement> saveMessage(
+                    connection->prepareStatement(
+                        "INSERT INTO messages "
+                        "(senderID, receiverID, content) "
+                        "VALUES (?, ?, ?)"
+                    )
+                );
+
+                saveMessage->setInt(1, senderID);
+                saveMessage->setInt(2, receiverID);
+                saveMessage->setString(3, "");
+                saveMessage->executeUpdate();
+
+                // Get the new message ID
+                std::unique_ptr<sql::Statement> idStatement(
+                    connection->createStatement()
+                );
+
+                std::unique_ptr<sql::ResultSet> idResult(
+                    idStatement->executeQuery(
+                        "SELECT LAST_INSERT_ID() AS messageID"
+                    )
+                );
+
+                if (!idResult->next()) {
+                    throw std::runtime_error("Could not get message ID.");
+                }
+
+                int messageID = idResult->getInt("messageID");
+
+                // Link the image to the message
+                std::unique_ptr<sql::PreparedStatement> saveMedia(
+                    connection->prepareStatement(
+                        "INSERT INTO message_media "
+                        "(messageID, media_type, mediaURL) "
+                        "VALUES (?, ?, ?)"
+                    )
+                );
+
+                saveMedia->setInt(1, messageID);
+                saveMedia->setString(2, savedImage.contentType);
+                saveMedia->setString(3, savedImage.mediaURL);
+                saveMedia->executeUpdate();
+
+                connection->commit();
+
+                crow::json::wvalue result;
+                result["success"] = true;
+                result["messageID"] = messageID;
+                result["senderID"] = senderID;
+                result["receiverID"] = receiverID;
+                result["content"] = "";
+                result["mediaURL"] =
+                    "/api/messages/media/" +
+                    savedImage.mediaURL.substr(
+                        std::string("/uploads/messages/").size()
+                    );
+
+                
+
+                
+            return crow::response(201, result);
+
+            } catch (...) {
+                connection->rollback();
+                throw;
+            }
+
+        } catch (const std::exception& e) {
+            MediaStorage::deleteFile(savedImage.mediaURL);
+
+            std::cerr << "Image message save error: "
+                      << e.what() << std::endl;
+
+            return crow::response(500, "Could not save image message.");
+        }
+    });
 
 
     
@@ -217,11 +500,18 @@ void MessageController::registerRoutes(crow::SimpleApp& app) {
             // Retrieve messages in chronological order
             std::unique_ptr<sql::PreparedStatement> statement(
                 connection->prepareStatement(
-                    "SELECT messageID, senderID, receiverID, content "
-                    "FROM messages "
-                    "WHERE (senderID = ? AND receiverID = ?) "
-                    "OR (senderID = ? AND receiverID = ?) "
-                    "ORDER BY messageID ASC"
+                    
+                    "SELECT m.messageID, m.senderID, m.receiverID, m.content "
+                    "FROM messages m "
+                    "WHERE ((m.senderID = ? AND m.receiverID = ?) "
+                    "OR (m.senderID = ? AND m.receiverID = ?)) "
+                    "AND m.messageID > COALESCE(("
+                    "SELECT dc.deleted_through_messageID "
+                    "FROM deleted_chats dc "
+                    "WHERE dc.userID = ? AND dc.friendID = ?"
+                    "), 0) "
+                    "ORDER BY m.messageID ASC"
+
                 )
             );
 
@@ -229,6 +519,8 @@ void MessageController::registerRoutes(crow::SimpleApp& app) {
             statement->setInt(2, friendID);
             statement->setInt(3, friendID);
             statement->setInt(4, userID);
+            statement->setInt(5, userID);
+            statement->setInt(6, friendID);
 
             std::unique_ptr<sql::ResultSet> results(
                 statement->executeQuery()
@@ -249,11 +541,39 @@ void MessageController::registerRoutes(crow::SimpleApp& app) {
                     results->getInt("receiverID");
 
                 messages[index]["content"] =
-                    results->isNull("content")
-                    ? ""
-                    : results->getString("content").asStdString();
+    results->isNull("content")
+    ? ""
+    : results->getString("content").asStdString();
 
-                index++;
+// Load the image attached to this message
+int messageID = results->getInt("messageID");
+
+std::unique_ptr<sql::PreparedStatement> mediaStatement(
+    connection->prepareStatement(
+        "SELECT mediaURL FROM message_media "
+        "WHERE messageID = ? LIMIT 1"
+    )
+);
+
+mediaStatement->setInt(1, messageID);
+
+std::unique_ptr<sql::ResultSet> mediaResult(
+    mediaStatement->executeQuery()
+);
+
+if (mediaResult->next()) {
+    std::string mediaURL =
+        mediaResult->getString("mediaURL").asStdString();
+
+    const std::string prefix = "/uploads/messages/";
+
+    if (mediaURL.rfind(prefix, 0) == 0) {
+        messages[index]["mediaURL"] =
+            "/api/messages/media/" + mediaURL.substr(prefix.size());
+    }
+}
+
+index++;
             }
 
             return crow::response(200, messages);
@@ -266,9 +586,84 @@ void MessageController::registerRoutes(crow::SimpleApp& app) {
         }
     });
 
+    // Delete chat for the logged-in user only
+    CROW_ROUTE(app, "/api/messages/delete-chat/<int>")
+    .methods(crow::HTTPMethod::POST)
+    ([](const crow::request& req, int friendID) {
+
+        int userID = SessionManager::getLoggedInUserID(req);
+
+        if (userID <= 0) {
+            return crow::response(401, "Please log in first.");
+        }
+
+        if (friendID <= 0 || friendID == userID) {
+            return crow::response(400, "Invalid user.");
+        }
+
+        try {
+            Database db;
+            auto connection = db.getConnection();
+
+            // Check that the users are accepted friends
+            std::unique_ptr<sql::PreparedStatement> checkFriend(
+                connection->prepareStatement(
+                    "SELECT 1 FROM friendships "
+                    "WHERE userID_lower = ? "
+                    "AND userID_higher = ? "
+                    "AND status = 'accepted'"
+                )
+            );
+
+            checkFriend->setInt(1, std::min(userID, friendID));
+            checkFriend->setInt(2, std::max(userID, friendID));
+
+            std::unique_ptr<sql::ResultSet> friendship(
+                checkFriend->executeQuery()
+            );
+
+            if (!friendship->next()) {
+                return crow::response(403, "Not an accepted friend.");
+            }
+
+            // Remember the latest message the user wants to hide
+            std::unique_ptr<sql::PreparedStatement> statement(
+                connection->prepareStatement(
+                    "INSERT INTO deleted_chats "
+                    "(userID, friendID, deleted_through_messageID) "
+                    "SELECT ?, ?, COALESCE(MAX(messageID), 0) "
+                    "FROM messages "
+                    "WHERE (senderID = ? AND receiverID = ?) "
+                    "OR (senderID = ? AND receiverID = ?) "
+                    "ON DUPLICATE KEY UPDATE "
+                    "deleted_through_messageID = GREATEST("
+                    "deleted_through_messageID, "
+                    "VALUES(deleted_through_messageID))"
+                )
+            );
+
+            statement->setInt(1, userID);
+            statement->setInt(2, friendID);
+            statement->setInt(3, userID);
+            statement->setInt(4, friendID);
+            statement->setInt(5, friendID);
+            statement->setInt(6, userID);
+
+            statement->executeUpdate();
+
+            return crow::response(200, "Chat deleted for you.");
+
+        } catch (const sql::SQLException& e) {
+            std::cerr << "Delete chat database error: "
+                      << e.what() << std::endl;
+
+            return crow::response(500, "Database error.");
+        }
+    });
 
 
-    // WebSocket route
+
+  
     CROW_WEBSOCKET_ROUTE(app, "/ws/messages")
 
     // Check the login session
@@ -318,8 +713,7 @@ void MessageController::registerRoutes(crow::SimpleApp& app) {
 
         int senderID = *userID;
 
-        // Expected JSON:
-        // {"receiverID":3,"content":"Hello"}
+        
         auto data = crow::json::load(message);
 
         if (!data || !data.has("receiverID") ||

@@ -112,7 +112,30 @@ function addMessage(data) {
 
     let bubble = document.createElement("div");
     bubble.className = BUBBLE + (sentByMe ? BUBBLE_SENT : BUBBLE_RECEIVED);
-    bubble.textContent = data.content;
+// Display message text
+if (data.content) {
+    let messageText = document.createElement("div");
+    messageText.textContent = data.content;
+    bubble.appendChild(messageText);
+}
+
+// Display an attached image
+if (data.mediaURL) {
+    let image = document.createElement("img");
+
+    image.src = data.mediaURL;
+    image.alt = "Shared image";
+    image.loading = "lazy";
+
+    image.style.maxWidth = "250px";
+    image.style.maxHeight = "300px";
+    image.style.width = "auto";
+    image.style.height = "auto";
+    image.style.borderRadius = "10px";
+    image.style.marginTop = data.content ? "8px" : "0";
+
+    bubble.appendChild(image);
+}
     column.appendChild(bubble);
 
     let when = data.timestamp || data.created_at || data.sentAt;
@@ -408,3 +431,132 @@ document.getElementById("newMessageButton").addEventListener("click", function()
 
 loadCurrentUser();
 loadFriends();
+// will Open the image picker when the attachment button is clicked
+const attachImageBtn = document.getElementById("attachImageBtn");
+const messageImageInput = document.getElementById("messageImageInput");
+
+if (attachImageBtn && messageImageInput) {
+    attachImageBtn.addEventListener("click", () => {
+        if (!selectedFriendID) {
+            alert("Please select a friend first.");
+            return;
+        }
+
+        messageImageInput.click();
+    });
+}
+// will Upload the selected image
+if (messageImageInput) {
+    messageImageInput.addEventListener("change", async () => {
+        const file = messageImageInput.files[0];
+
+        if (!file || !selectedFriendID) {
+            return;
+        }
+
+        // Check image type
+        if (!["image/png", "image/jpeg"].includes(file.type)) {
+            alert("Only PNG and JPEG images are allowed.");
+            messageImageInput.value = "";
+            return;
+        }
+
+        // Check image size
+        if (file.size > 5 * 1024 * 1024) {
+            alert("Image must be smaller than 5 MB.");
+            messageImageInput.value = "";
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("receiverID", selectedFriendID);
+        formData.append("media", file);
+
+        try {
+            const response = await fetch("/api/messages/upload", {
+                method: "POST",
+                body: formData
+            });
+
+            if (!response.ok) {
+    alert("Could not send image.");
+    return;
+}
+
+const uploadedMessage = await response.json();
+
+// Display the uploaded image in the current conversation
+if (selectedFriendID === Number(uploadedMessage.receiverID)) {
+    addMessage(uploadedMessage);
+}
+
+        } catch (error) {
+            console.error("Image upload error:", error);
+            alert("Image upload failed.");
+        } finally {
+            messageImageInput.value = "";
+        }
+    });
+}
+
+/* Three-dot menu and Delete Chat for Me */
+const chatMenuButton = document.getElementById("chatMenuButton");
+const chatMenuDropdown = document.getElementById("chatMenuDropdown");
+const deleteChatButton = document.getElementById("deleteChatButton");
+
+
+chatMenuButton.addEventListener("click", function(event) {
+    event.stopPropagation();
+    const isHidden = chatMenuDropdown.classList.toggle("hidden");
+    chatMenuButton.setAttribute("aria-expanded", String(!isHidden));
+});
+
+
+document.addEventListener("click", function(event) {
+    if (!chatMenuDropdown.contains(event.target) &&
+        !chatMenuButton.contains(event.target)) {
+        chatMenuDropdown.classList.add("hidden");
+        chatMenuButton.setAttribute("aria-expanded", "false");
+    }
+});
+
+// Delete conversation for the logged-in user
+deleteChatButton.addEventListener("click", async function() {
+    chatMenuDropdown.classList.add("hidden");
+    chatMenuButton.setAttribute("aria-expanded", "false");
+
+    if (selectedFriendID === null) {
+        return;
+    }
+
+    const friendID = selectedFriendID;
+
+    const confirmed = confirm(
+        "Delete this chat for you? The other person will still have their messages."
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            "/api/messages/delete-chat/" + friendID,
+            { method: "POST" }
+        );
+
+        if (!response.ok) {
+            alert("Could not delete chat.");
+            return;
+        }
+
+        // Clear only the conversation being deleted
+        if (selectedFriendID === friendID) {
+            document.getElementById("inbox").innerHTML = "";
+        }
+
+    } catch (error) {
+        console.error("Delete chat error:", error);
+        alert("Something went wrong.");
+    }
+});
