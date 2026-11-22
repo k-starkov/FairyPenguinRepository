@@ -48,9 +48,11 @@ PROGRAMMER: Kristofer Starkov
 PROGRAMMER: Kristofer Starkov
 17NOV2026:  Added a feature to use a users profile picture as their avatar.
 
+PROGRAMMER: Mary Kemner
+19NOV2026:  Fixed slight stylization to post containers.
+            
 PROGRAMMER: Kristofer Starkov
 21NOV2026:  Updated to 
-            
 *************************************************************/
 
 // can replace this with the SessionManager cookies class when that is finished.
@@ -59,7 +61,8 @@ function getLoggedInUser() {
     return {
         userID: Number(localStorage.getItem("loggedInUserId") || storedUser.userID || localStorage.getItem("userID")),
         given_name: storedUser.given_name || "",
-        surname: storedUser.surname || ""
+        surname: storedUser.surname || "",
+        profile_picture: storedUser.profile_picture || ""
     };
 }
 
@@ -100,7 +103,7 @@ const createPostButton = document.getElementById("createPostButton");
 function createPostElement(post) {
     const currentUser = getLoggedInUser();
     const article = document.createElement("article");
-    article.className = "newsPost border-2 border-gray-600 rounded-lg p-4 mt-6 w-[90%] h-auto bg-white text-left";
+    article.className = "newsPost border-2 border-[rgb(197,220,221)] shadow-[0_0_15px_rgba(0,0,0,0.1)] rounded-lg p-4 mt-4 w-full h-auto bg-white text-left";
     article.id = `post-${post.postID}`;
 
     const fullName = `${post.given_name || "User"} ${post.surname || ""}`.trim();
@@ -111,22 +114,21 @@ function createPostElement(post) {
     article.innerHTML = `
         <header class="postHeader flex flex-row items-center justify-between mb-4">
             <div class="flex flex-row items-center gap-4">
-                <div class="postAvatar w-[3em] h-[3em] rounded-lg border-1 border-gray-600 bg-gray-200 flex items-center justify-center font-bold overflow-hidden shrink-0"></div>
+                <div class="postAvatar w-[3em] h-[3em] rounded-lg  bg-gray-200 flex items-center justify-center font-bold overflow-hidden shrink-0"></div>
                 <div>
-                    <h4 class="postAuthorName font-bold"></h4>
-                    <span class="postTimestamp text-xs text-gray-500"></span>
+                    <h4 class="postAuthorName font-bold text-gray-700"></h4>
+                    <span class="postTimestamp text-xs text-[rgb(106,125,126)]"></span>
                 </div>
             </div>
         </header>
 
         <div class="postContent my-2">
-            <p class="postBody text-left"></p>
+            <p class="postBody text-left text-gray-700"></p>
         </div>
 
         <footer class="postInteractions flex flex-row items-center gap-2 mt-4">
-            <input type="text" placeholder="Write a comment..." class="border-1 border-gray-600 rounded-lg px-2 flex-1">
-            <button type="button" class="commentButton border-1 border-gray-600 rounded-lg px-2 bg-gray-300 cursor-pointer">Comment</button>
-            <button type="button" class="likeButton border-1 border-gray-600 rounded-lg px-2 bg-gray-300 cursor-pointer">Like</button>
+            <button type="button" class="commentButton text-white align-items bg-linear-to-r from-teal-500 to-[rgb(8,165,165)] rounded-2xl px-2 cursor-pointer py-1">Comment</button>
+            <button type="button" class="likeButton text-white align-items bg-linear-to-r from-teal-500 to-[rgb(8,165,165)] rounded-2xl px-2 cursor-pointer py-1">Like</button>
         </footer>
     `;
 
@@ -159,8 +161,8 @@ function createPostElement(post) {
 
         menuWrapper.innerHTML = `
             <button type="button" class="postMenuBtn px-2 font-bold cursor-pointer" aria-label="Post options">&#8942;</button>
-            <div class="postMenuDropdown hidden absolute left-1/2 -translate-x-1/2 mt-2 bg-white border-1 border-gray-600 rounded-lg shadow-lg z-10">
-                <button type="button" class="deletePostButton px-4 py-2 text-left cursor-pointer">Delete</button>
+            <div class="postMenuDropdown hidden absolute left-1/2 -translate-x-1/2 mt-2 bg-white border border-[rgb(197,220,221)] rounded-lg shadow-lg z-10">
+                <button type="button" class="deletePostButton px-4 py-2 text-left cursor-pointer text-gray-700">Delete</button>
             </div>
         `;
 

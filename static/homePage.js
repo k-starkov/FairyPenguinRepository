@@ -35,6 +35,12 @@ PROGRAMMER: Mary Kemner
 PROGRAMMER: Rishi Kathram
 15NOV2026:  Fixed Small Bugs.
 
+PROGRAMMER: Mary Kemner
+19NOV2026:  Loaded user bio in as read-only text for mobile view.
+            Added elipsis menu wrapper in mobile view at top right 
+            corner of profile details, allowing users to edit their profile.
+            Loaded user profile picture in create new post area.
+
 PROGRAMMER: Rishi Kathram
 22NOV2026:  Updated user search results to display
             friendship status for each user.
@@ -59,14 +65,36 @@ document.addEventListener("DOMContentLoaded", async function() {
         if (response.ok) {
             let user = await response.json();
 
-            document.getElementById("loggedInUserName").innerText = user.display_name || "No Name";
+            const fullName = document.getElementById("loggedInUserName");
+            const firstInitial = (user.given_name || "U").charAt(0);
+            const lastInitial = (user.surname || "").charAt(0);
+            const initials = `${firstInitial}${lastInitial}`.toUpperCase();
+            fullName.innerText = user.display_name || "No Name";
             document.getElementById("loggedInUserBio").value = user.user_bio || "";
+            document.getElementById("bio").innerText = user.user_bio || "";
+
+            const avatar = document.getElementById("userPostPFP");
+            avatar.style.width = "3em";
+            avatar.style.height = "3em";
+            avatar.style.overflow = "hidden";
+            avatar.style.flexShrink = "0";
+            avatar.innerHTML = "";
 
             if (user.profile_picture) {
                 const pfp = document.getElementById("loggedInUserProfilePic");
                 pfp.src = user.profile_picture.replace("./profile_pictures/", "/profile/pictures/");
                 pfp.classList.remove("hidden");
-}
+                const img = document.createElement("img");
+                img.src = user.profile_picture.replace("./profile_pictures/", "/profile/pictures/");
+                img.alt = `${fullName}'s profile picture`;
+                img.style.width = "100%";
+                img.style.height = "100%";
+                img.style.objectFit = "cover";
+                img.style.display = "block";
+                avatar.appendChild(img);
+            } else {
+                avatar.textContent = initials;
+            }
         }
     } catch (error) {
         console.error("Error loading user profile details:", error);
@@ -180,6 +208,21 @@ document.addEventListener("DOMContentLoaded", async function() {
             console.error("Fetch operation failed completely inside browser:", error);
         }
     };
+    const menuBtn = document.querySelector(".profileMenuBtn");
+    const dropdown = document.querySelector(".profileMenuDropdown");
+    const editBtn = document.querySelector(".editProfileButton");
+
+    menuBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        document.querySelectorAll(".profileMenuDropdown").forEach(el => {
+            if (el !== dropdown) el.classList.add("hidden");
+        });
+        dropdown.classList.toggle("hidden");
+    });
+
+    document.addEventListener("click", () => {
+        document.querySelectorAll(".profileMenuDropdown").forEach(el => el.classList.add("hidden"));
+    });
 });
 
 document.getElementById("logoutButton").onclick = async function() {
