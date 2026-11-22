@@ -36,6 +36,10 @@ crow::Blueprint createMediaBlueprint() {
             return crow::response(400, "Invalid media folder.");
         }
 
+        if (parentFolder == "messages") {
+            return crow::response(403, "Private message media.");
+        }
+
         if (userFolder.find("..") != std::string::npos ||
             filename.find("..") != std::string::npos ||
             userFolder.find('/') != std::string::npos ||

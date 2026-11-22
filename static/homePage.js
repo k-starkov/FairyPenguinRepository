@@ -35,6 +35,14 @@ PROGRAMMER: Mary Kemner
 PROGRAMMER: Rishi Kathram
 15NOV2026:  Fixed Small Bugs.
 
+PROGRAMMER: Rishi Kathram
+22NOV2026:  Updated user search results to display
+            friendship status for each user.
+            Added Add Friend, Pending, Accept Request,
+            and Friends button states.
+            Added automatic friendship updates every
+            three seconds without refreshing the page.
+
 *************************************************************/
 document.addEventListener("DOMContentLoaded", async function() {
     let userID = localStorage.getItem("loggedInUserId");
@@ -381,6 +389,11 @@ async function removeFriend(friendID) {
 document.addEventListener("DOMContentLoaded", function() {
     loadFriendRequests();
     loadFriends();
+
+    setInterval(async function() {
+        await loadFriendRequests();
+        await loadFriends();
+    }, 3000);
 });
 
 
@@ -445,28 +458,68 @@ document.addEventListener("DOMContentLoaded", function() {
 
                 userName.className = "search-result-name";
 
-                const addButton = document.createElement("button");
-                addButton.textContent = "Add Friend";
-                addButton.className = "search-result-button";
+                
+const addButton = document.createElement("button");
+addButton.className = "search-result-button";
 
-                addButton.onclick = async function() {
-                    try {
-                        const result = await fetch(
-                            "/friends/request/" + user.userID,
-                            { method: "POST" }
-                        );
+const status = user.friendshipStatus || "none";
 
-                        if (result.ok) {
-                            addButton.textContent = "Request Sent";
-                            addButton.disabled = true;
-                        } else {
-                            alert("Could not send friend request.");
-                        }
-                    } catch (error) {
-                        console.error("Friend request error:", error);
-                        alert("Something went wrong.");
-                    }
-                };
+if (status === "friends") {
+    addButton.textContent = "Friends";
+    addButton.disabled = true;
+
+} else if (status === "pending") {
+    addButton.textContent = "Pending";
+    addButton.disabled = true;
+
+} else if (status === "received") {
+    addButton.textContent = "Accept Request";
+
+    addButton.onclick = async function() {
+        try {
+            const result = await fetch(
+                "/friends/accept/" + user.userID,
+                { method: "POST" }
+            );
+
+            if (result.ok) {
+                addButton.textContent = "Friends";
+                addButton.disabled = true;
+
+                await loadFriends();
+                await loadFriendRequests();
+            } else {
+                alert("Could not accept friend request.");
+            }
+        } catch (error) {
+            console.error("Accept request error:", error);
+            alert("Something went wrong.");
+        }
+    };
+
+} else {
+    addButton.textContent = "Add Friend";
+
+    addButton.onclick = async function() {
+        try {
+            const result = await fetch(
+                "/friends/request/" + user.userID,
+                { method: "POST" }
+            );
+
+            if (result.ok) {
+                addButton.textContent = "Pending";
+                addButton.disabled = true;
+            } else {
+                alert("Could not send friend request.");
+            }
+        } catch (error) {
+            console.error("Friend request error:", error);
+            alert("Something went wrong.");
+        }
+    };
+}
+
 
 
             const avatar = document.createElement("div");
