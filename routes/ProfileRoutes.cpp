@@ -51,6 +51,11 @@ PROGRAMMER: Rishi Kathram
 #include <chrono>
 #include "ProfileRoutes.hpp"
 #include "models/User.hpp"
+#include "database/Database.hpp"
+#include "auth/SessionManager.hpp"
+#include <cppconn/prepared_statement.h>
+#include <cppconn/resultset.h>
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 
@@ -171,29 +176,111 @@ crow::Blueprint createProfileBlueprint() {
 
 
 
-    // Search users by name
+    
+    // Search users and return friendship status
     CROW_BP_ROUTE(profileBlueprint, "/search")
     .methods(crow::HTTPMethod::GET)
     ([](const crow::request& req) {
+
+        int loggedInUserID =
+            SessionManager::getLoggedInUserID(req);
+
+        if (loggedInUserID <= 0) {
+            return crow::response(401, "Please log in first.");
+        }
+
         const char* name = req.url_params.get("name");
 
         if (!name || std::string(name).empty()) {
             return crow::response(400, "Please enter a name.");
         }
 
-        std::vector<User> users = User::searchUsers(name);
+        try {
+            std::vector<User> users = User::searchUsers(name);
 
-        crow::json::wvalue result;
-        result = crow::json::wvalue::list();
+            Database db;
+            auto connection = db.getConnection();
 
-        for (size_t i = 0; i < users.size(); i++) {
-            result[i]["userID"] = users[i].getUserID();
-            result[i]["given_name"] = users[i].getGivenName();
-            result[i]["surname"] = users[i].getSurname();
+            crow::json::wvalue result =
+                crow::json::wvalue::list();
+
+            int index = 0;
+
+            for (const auto& user : users) {
+
+                unsigned int otherUserID = user.getUserID();
+
+                if (otherUserID == loggedInUserID) {
+                    continue;
+                }
+
+                std::string friendshipStatus = "none";
+
+                std::unique_ptr<sql::PreparedStatement> statement(
+                    connection->prepareStatement(
+                        "SELECT status, requested_by FROM friendships "
+                        "WHERE userID_lower = ? "
+                        "AND userID_higher = ? LIMIT 1"
+                    )
+                );
+
+                statement->setUInt(
+                    1, std::min(
+                        loggedInUserID,
+                        static_cast<int>(otherUserID)
+                    )
+                );
+
+                statement->setUInt(
+                    2, std::max(
+                        loggedInUserID,
+                        static_cast<int>(otherUserID)
+                    )
+                );
+
+                std::unique_ptr<sql::ResultSet> relationship(
+                    statement->executeQuery()
+                );
+
+                if (relationship->next()) {
+
+                    std::string status =
+                        relationship->getString("status").asStdString();
+
+                    unsigned int requestedBy =
+                        relationship->getUInt("requested_by");
+
+                    if (status == "accepted") {
+                        friendshipStatus = "friends";
+                    }
+                    else if (status == "pending") {
+                        friendshipStatus =
+                            requestedBy ==
+                            static_cast<unsigned int>(loggedInUserID)
+                            ? "pending"
+                            : "received";
+                    }
+                }
+
+                result[index]["userID"] = otherUserID;
+                result[index]["given_name"] = user.getGivenName();
+                result[index]["surname"] = user.getSurname();
+                result[index]["friendshipStatus"] = friendshipStatus;
+
+                index++;
+            }
+
+            return crow::response(200, result);
+
+        } catch (const std::exception& e) {
+            std::cerr << "User search error: "
+                      << e.what() << std::endl;
+
+            return crow::response(500, "Search failed.");
         }
-
-        return crow::response(200, result);
     });
+
+    
 
 
     return profileBlueprint;
