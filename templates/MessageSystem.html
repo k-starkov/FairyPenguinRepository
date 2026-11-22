@@ -32,79 +32,224 @@ PROGRAMMER: Rishi Kathram
             Removed placeholder friends and messages.
             Added Send button functionality.
 
+PROGRAMMER: Andrew Ngo
+21NOV2026:  Added a search bar to the messages friends list.
+            Improved the layout of the messaging page for better user experience.
 ---------------------------------------------------------------------->
 
 <!DOCTYPE html>
-<html>
-<head>
-    <title>Fairy Penguin Messages</title>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>VibeNest Messages</title>
+    <link rel="stylesheet" href="/static/output.css">
 
-    <style>
-        .container {
-            display: flex;
+    <style type="text/tailwindcss">
+        @custom-variant dark (&:where(.dark, .dark *));
+
+        @media (min-height: 700px) {
+            html {
+                font-size: 19px;
+            }
         }
 
-        .friends {
-            width: 30%;
-            padding: 20px;
-            border-right: 1px solid black;
+        /* phone layout, only one panel shows at a time */
+        @media (max-width: 720px) {
+            #app[data-view="list"] #chatPanel { display: none; }
+            #app[data-view="chat"] #friendsPanel,
+            #app[data-view="chat"] #mainNav { display: none; }
+            #app[data-view="chat"] { grid-template-rows: 1fr; }
+
+            #friendsPanel {
+                background-image: none;
+                background-color: transparent;
+                border-color: transparent;
+                border-radius: 0;
+                padding: 4px 2px 0;
+                gap: 14px;
+            }
+            #friendsList { gap: 10px; }
+            #friendsList > button {
+                border: 1px solid #E5E7EB;
+                border-radius: 18px;
+                padding: 12px 14px;
+                background-image: linear-gradient(135deg, #ffffff, #E3F8F4);
+            }
+            .dark #friendsList > button {
+                border-color: #374151;
+                background-image: linear-gradient(135deg, #1F2937, #10303A);
+            }
         }
 
-        .chat {
-            width: 70%;
-            padding: 20px;
+        /* nobody picked yet: hide header + composer, shows the text below */
+        #chatPanel:has(#selectedFriend:empty) #chatHeader,
+        #chatPanel:has(#selectedFriend:empty) #composer {
+            display: none;
+        }
+        #chatPanel:has(#selectedFriend:empty) #inbox::after {
+            content: "Start a Conversation";
+            margin: auto;
+            text-align: center;
+            font-weight: 700;
+            font-size: clamp(18px, 2vw, 30px);
+            background-image: linear-gradient(90deg, #0B6F67, #0D9488, #14B8A6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .dark #chatPanel:has(#selectedFriend:empty) #inbox::after {
+            background-image: linear-gradient(90deg, #14B8A6, #5EEAD4, #9CF6E6);
+        }
+
+        #chatPanel:has(#selectedFriend:empty) {
+            background-image: linear-gradient(160deg, #ffffff 0%, #D5F6F0 55%, #9CF6E6 100%);
+        }
+        .dark #chatPanel:has(#selectedFriend:empty) {
+            background-image: linear-gradient(160deg, #1F2937 0%, #10303A 55%, #0D5F63 100%);
+        }
+
+        /* shows up when the list has no friends in it */
+        #friendsList:empty::before {
+            content: "No Current Friends";
+            padding: 14px;
+            background-image: linear-gradient(90deg, #0B6F67, #14B8A6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            width: fit-content;
+            margin: 0 auto;
+        }
+        .dark #friendsList:empty::before {
+            background-image: linear-gradient(90deg, #14B8A6, #9CF6E6);
         }
     </style>
-</head>
 
-<body>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script>
+        document.documentElement.classList.remove("dark");
+    </script>
+  </head>
 
-    <h1>Fairy Penguin</h1>
+  <body class="h-dvh overflow-hidden p-[clamp(8px,1.2vw,18px)] pt-[max(clamp(8px,1.2vw,18px),env(safe-area-inset-top))] pb-[max(clamp(8px,1.2vw,18px),env(safe-area-inset-bottom))] font-sans text-[#111827] dark:text-[#F9FAFB] bg-linear-to-br from-[#F9FAFB] via-[#E3F8F4] to-[#B7F0E6] dark:from-[#111827] dark:via-[#10242D] dark:to-[#0E3A40] transition-colors duration-200">
 
-    <a href="/home">Back to Homepage</a>
+    <svg width="0" height="0" class="absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-home" viewBox="0 0 24 24">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </symbol>
+        <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+        <symbol id="i-users" viewBox="0 0 24 24">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </symbol>
+        <symbol id="i-gear" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </symbol>
+        <symbol id="i-search" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </symbol>
+        <symbol id="i-image" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="18" height="18" rx="2"/>
+          <circle cx="8.5" cy="8.5" r="1.5"/>
+          <polyline points="21 15 16 10 5 21"/>
+        </symbol>
+        <symbol id="i-back" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
+        <symbol id="i-edit" viewBox="0 0 24 24">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+        </symbol>
+        <symbol id="i-send" viewBox="0 0 24 24">
+          <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          <line x1="22" y1="2" x2="11" y2="13"/>
+        </symbol>
+      </defs>
+    </svg>
 
-    <h2>Messaging System</h2>
+    <!-- 3 columns on desktop, data-view picks the screen on phones -->
+    <div id="app" data-view="list" class="grid h-full gap-[clamp(8px,1vw,14px)] grid-cols-1 grid-rows-[1fr_auto] min-[721px]:grid-rows-1 min-[721px]:grid-cols-[64px_clamp(230px,34vw,320px)_1fr] min-[1001px]:grid-cols-[clamp(64px,6.3vw,112px)_clamp(260px,26vw,460px)_1fr]">
 
-    <hr>
+      <!-- left bar on desktop, bottom bar on phone -->
+      <nav id="mainNav" aria-label="Main navigation" class="row-start-2 min-[721px]:row-start-1 min-[721px]:col-start-1 flex flex-row min-[721px]:flex-col items-center justify-around min-[721px]:justify-start gap-[clamp(8px,1.2vw,16px)] px-2.5 py-1.5 min-[721px]:px-0 min-[721px]:py-[clamp(10px,1.6vw,22px)] rounded-[clamp(18px,2vw,30px)] bg-linear-to-b from-[#0D9488] via-[#14B8A6] to-[#5EEAD4] dark:from-[#111827] dark:via-[#0D9488] dark:to-[#5EEAD4] border border-[#0D9488]/40 dark:border-[#374151] transition-colors duration-200">
+        <a href="/home" title="Back to Homepage" class="hidden min-[721px]:block mb-[clamp(6px,1.5vw,24px)] font-black leading-none text-[clamp(34px,4.4vw,70px)] text-[#F9FAFB] dark:text-[#5EEAD4] transition-colors duration-200">V</a>
 
-    <div class="container">
+        <a href="/home" aria-label="Back to Homepage" class="flex flex-col items-center justify-center gap-0.5 shrink-0 h-14 min-w-[4.25rem] px-3 rounded-2xl text-2xl min-[721px]:grid min-[721px]:place-items-center min-[721px]:gap-0 min-[721px]:size-[clamp(42px,4.6vw,82px)] min-[721px]:min-w-0 min-[721px]:p-0 min-[721px]:text-[clamp(22px,2.6vw,42px)] min-[721px]:rounded-full text-[#F9FAFB] hover:bg-white/15 transition-colors duration-200">
+          <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-home"/></svg>
+          <span class="text-xs font-semibold leading-none min-[721px]:hidden">Home</span>
+        </a>
+        <button type="button" aria-label="Messages" class="flex flex-col items-center justify-center gap-0.5 shrink-0 h-14 min-w-[4.25rem] px-3 rounded-2xl text-2xl min-[721px]:grid min-[721px]:place-items-center min-[721px]:gap-0 min-[721px]:size-[clamp(42px,4.6vw,82px)] min-[721px]:min-w-0 min-[721px]:p-0 min-[721px]:text-[clamp(22px,2.6vw,42px)] min-[721px]:rounded-[22%] bg-linear-to-br from-[#9CF6E6] to-[#5EEAD4] text-[#111827] shadow-md transition-colors duration-200 cursor-pointer">
+          <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-chat"/></svg>
+          <span class="text-xs font-semibold leading-none min-[721px]:hidden">Messages</span>
+        </button>
+        <button type="button" aria-label="Friends" class="flex flex-col items-center justify-center gap-0.5 shrink-0 h-14 min-w-[4.25rem] px-3 rounded-2xl text-2xl min-[721px]:grid min-[721px]:place-items-center min-[721px]:gap-0 min-[721px]:size-[clamp(42px,4.6vw,82px)] min-[721px]:min-w-0 min-[721px]:p-0 min-[721px]:text-[clamp(22px,2.6vw,42px)] min-[721px]:rounded-full text-[#F9FAFB] hover:bg-white/15 transition-colors duration-200 cursor-pointer">
+          <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-users"/></svg>
+          <span class="text-xs font-semibold leading-none min-[721px]:hidden">Friends</span>
+        </button>
+        <button type="button" aria-label="Settings" class="flex flex-col items-center justify-center gap-0.5 shrink-0 h-14 min-w-[4.25rem] px-3 rounded-2xl text-2xl min-[721px]:grid min-[721px]:place-items-center min-[721px]:gap-0 min-[721px]:size-[clamp(42px,4.6vw,82px)] min-[721px]:min-w-0 min-[721px]:p-0 min-[721px]:text-[clamp(22px,2.6vw,42px)] min-[721px]:rounded-full text-[#F9FAFB] hover:bg-white/15 transition-colors duration-200 cursor-pointer">
+          <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-gear"/></svg>
+          <span class="text-xs font-semibold leading-none min-[721px]:hidden">Settings</span>
+        </button>
+      </nav>
 
-        <div class="friends">
-            <h3>All Chats</h3>
-
-            <div id="friendsList">
-                Loading friends...
-            </div>
+      <!-- friends list (this is the messages screen on phone) -->
+      <aside id="friendsPanel" class="flex row-start-1 min-[721px]:col-start-2 flex-col gap-2.5 min-h-0 overflow-hidden p-[clamp(10px,1.4vw,20px)] rounded-[clamp(18px,2vw,30px)] bg-linear-160 from-white via-[#E3F8F4] to-[#C6F4EC] dark:from-[#1F2937] dark:via-[#10303A] dark:to-[#0D5F63] border border-[#E5E7EB] dark:border-[#374151] transition-colors duration-200">
+        <div class="flex items-center justify-between min-[721px]:hidden">
+          <h1 class="text-3xl font-bold text-transparent bg-clip-text bg-linear-to-r from-[#0B6F67] to-[#14B8A6] dark:from-[#14B8A6] dark:to-[#9CF6E6]">Messages</h1>
+          <button id="newMessageButton" type="button" aria-label="Find a friend to message" class="grid place-items-center size-12 rounded-2xl border border-[#0D9488]/50 bg-[#5EEAD4]/30 dark:bg-[#0D9488]/30 text-[#0D9488] dark:text-[#5EEAD4] text-2xl cursor-pointer">
+            <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-edit"/></svg>
+          </button>
         </div>
 
-        <div class="chat">
-            <h3 id="selectedFriend">Select a friend</h3>
+        <label class="flex items-center gap-3 shrink-0 h-[clamp(44px,4.6vw,66px)] px-[clamp(14px,1.6vw,24px)] rounded-full bg-linear-to-r from-[#F1F5F9] to-[#D5F6F0] dark:from-[#111827] dark:to-[#10303A] border border-[#E5E7EB] dark:border-[#374151] text-[#111827] dark:text-[#F9FAFB] transition-colors duration-200">
+          <svg class="size-[clamp(20px,2vw,32px)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg>
+          <input id="friendSearch" type="text" placeholder="Search for friends..." class="flex-1 min-w-0 bg-transparent outline-none text-base min-[721px]:text-[clamp(15px,1.35vw,21px)] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF]">
+        </label>
 
-            <hr>
+        <div id="friendsList" class="flex-1 overflow-y-auto flex flex-col gap-1 text-center font-bold text-[clamp(14px,1.3vw,20px)] text-[#6B7280] dark:text-[#9CA3AF] transition-colors duration-200"></div>
+      </aside>
 
-            <h3>Inbox</h3>
+      <!-- chat side -->
+      <main id="chatPanel" class="row-start-1 min-[721px]:col-start-3 flex flex-col min-h-0 overflow-hidden rounded-[clamp(18px,2vw,30px)] bg-linear-160 from-white via-[#E3F8F4] to-[#C6F4EC] dark:from-[#1F2937] dark:via-[#10303A] dark:to-[#0D5F63] border border-[#E5E7EB] dark:border-[#374151] transition-colors duration-200">
 
-            <div id="inbox"></div>
+        <header id="chatHeader" class="flex items-center gap-[clamp(10px,1.2vw,18px)] shrink-0 px-[clamp(12px,1.6vw,24px)] py-[clamp(10px,1.4vw,20px)] bg-linear-to-r from-[#5EEAD4]/30 to-transparent dark:from-[#0D9488]/30 border-b-2 border-[#0D9488]/50 dark:border-[#0D9488] transition-colors duration-200">
+          <button id="backButton" type="button" aria-label="Back to messages" class="min-[721px]:hidden grid place-items-center shrink-0 size-10 -ml-1 rounded-full text-3xl text-[#0D9488] dark:text-[#5EEAD4] cursor-pointer">
+            <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-back"/></svg>
+          </button>
+          <div class="relative shrink-0 size-[clamp(48px,5.4vw,88px)] rounded-full bg-[#E5E7EB] dark:bg-[#374151]">
+            <img id="selectedFriendPfp" alt="" class="size-full rounded-full object-cover [&:not([src])]:invisible [&[src='']]:invisible">
+          </div>
+          <h3 id="selectedFriend" class="flex-1 min-w-0 truncate font-bold text-transparent bg-clip-text bg-linear-to-r from-[#0B6F67] to-[#14B8A6] dark:from-[#14B8A6] dark:to-[#9CF6E6] text-[clamp(20px,2.2vw,34px)]"></h3>
+        </header>
 
-            <br>
+        <div id="inbox" class="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3.5 px-[clamp(12px,1.8vw,28px)] py-[clamp(14px,2vw,30px)]"></div>
 
-            <input
-                type="text"
-                id="messageInput"
-                placeholder="Text Message.."
-                maxlength="5000"
-            >
+        <div id="composer" class="flex items-center gap-[clamp(8px,1vw,14px)] shrink-0 p-[clamp(10px,1.2vw,18px)] border-t border-[#E5E7EB] dark:border-[#374151] transition-colors duration-200">
+          <button type="button" aria-label="Attach image" class="grid place-items-center shrink-0 size-[clamp(40px,4.2vw,66px)] rounded-full bg-linear-to-r from-[#F1F5F9] to-[#D5F6F0] dark:from-[#111827] dark:to-[#10303A] text-[#111827] dark:text-[#F9FAFB] text-[clamp(20px,2vw,30px)] transition-colors duration-200 cursor-pointer">
+            <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-image"/></svg>
+          </button>
 
-            <button type="button" onclick="sendMessage()">
-                Send
-            </button>
+          <input
+            type="text"
+            id="messageInput"
+            placeholder="Text Message.."
+            maxlength="5000"
+            class="flex-1 min-w-0 h-[clamp(44px,4.6vw,66px)] px-[clamp(16px,1.8vw,28px)] rounded-full outline-none font-semibold text-base min-[721px]:text-[clamp(15px,1.5vw,23px)] text-[#111827] dark:text-[#F9FAFB] bg-linear-to-r from-[#F1F5F9] to-[#D5F6F0] dark:from-[#111827] dark:to-[#10303A] border border-[#E5E7EB] dark:border-[#374151] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF] focus:border-[#0D9488] transition-colors duration-200"
+          >
+
+          <button type="button" onclick="sendMessage()" aria-label="Send" class="grid place-items-center shrink-0 size-[clamp(44px,4.6vw,70px)] rounded-full bg-linear-to-br from-[#14B8A6] to-[#0D9488] dark:from-[#5EEAD4] dark:to-[#14B8A6] text-white dark:text-[#111827] shadow-md text-[clamp(20px,2.1vw,32px)] transition-colors duration-200 cursor-pointer">
+            <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-send"/></svg>
+          </button>
         </div>
+      </main>
 
     </div>
 
-    <hr>
-
+    <!-- sendMessage() and the rest of the logic lives in this file -->
     <script src="/static/MessageSystem.js"></script>
-
-</body>
+  </body>
 </html>
