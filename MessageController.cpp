@@ -93,6 +93,7 @@
 #include <memory>
 #include <string>
 #include <stdexcept>
+#include <vector>
 
 // Keep track of logged-in WebSocket users
 static std::unordered_map<
@@ -586,7 +587,9 @@ index++;
         }
     });
 
-    // Delete chat for the logged-in user only
+    
+    // Delete chat for the logged-in user only.
+    // Permanently remove messages hidden from BOTH users.
     CROW_ROUTE(app, "/api/messages/delete-chat/<int>")
     .methods(crow::HTTPMethod::POST)
     ([](const crow::request& req, int friendID) {
@@ -604,58 +607,180 @@ index++;
         try {
             Database db;
             auto connection = db.getConnection();
+            connection->setAutoCommit(false);
 
-            // Check that the users are accepted friends
-            std::unique_ptr<sql::PreparedStatement> checkFriend(
-                connection->prepareStatement(
-                    "SELECT 1 FROM friendships "
-                    "WHERE userID_lower = ? "
-                    "AND userID_higher = ? "
-                    "AND status = 'accepted'"
-                )
-            );
+            std::vector<std::string> mediaFiles;
 
-            checkFriend->setInt(1, std::min(userID, friendID));
-            checkFriend->setInt(2, std::max(userID, friendID));
+            try {
+                // Lock the friendship row so simultaneous
+                // delete requests are processed safely.
+                std::unique_ptr<sql::PreparedStatement> checkFriend(
+                    connection->prepareStatement(
+                        "SELECT 1 FROM friendships "
+                        "WHERE userID_lower = ? "
+                        "AND userID_higher = ? "
+                        "AND status = 'accepted' "
+                        "FOR UPDATE"
+                    )
+                );
 
-            std::unique_ptr<sql::ResultSet> friendship(
-                checkFriend->executeQuery()
-            );
+                checkFriend->setInt(1, std::min(userID, friendID));
+                checkFriend->setInt(2, std::max(userID, friendID));
 
-            if (!friendship->next()) {
-                return crow::response(403, "Not an accepted friend.");
+                std::unique_ptr<sql::ResultSet> friendship(
+                    checkFriend->executeQuery()
+                );
+
+                if (!friendship->next()) {
+                    connection->rollback();
+                    return crow::response(
+                        403, "Not an accepted friend."
+                    );
+                }
+
+                // Save this user's deletion marker.
+                std::unique_ptr<sql::PreparedStatement> saveMarker(
+                    connection->prepareStatement(
+                        "INSERT INTO deleted_chats "
+                        "(userID, friendID, deleted_through_messageID) "
+                        "SELECT ?, ?, COALESCE(MAX(messageID), 0) "
+                        "FROM messages "
+                        "WHERE (senderID = ? AND receiverID = ?) "
+                        "OR (senderID = ? AND receiverID = ?) "
+                        "ON DUPLICATE KEY UPDATE "
+                        "deleted_through_messageID = GREATEST("
+                        "deleted_through_messageID, "
+                        "VALUES(deleted_through_messageID))"
+                    )
+                );
+
+                saveMarker->setInt(1, userID);
+                saveMarker->setInt(2, friendID);
+                saveMarker->setInt(3, userID);
+                saveMarker->setInt(4, friendID);
+                saveMarker->setInt(5, friendID);
+                saveMarker->setInt(6, userID);
+                saveMarker->executeUpdate();
+
+                // Find the deletion markers for both users.
+                std::unique_ptr<sql::PreparedStatement> getMarkers(
+                    connection->prepareStatement(
+                        "SELECT userID, deleted_through_messageID "
+                        "FROM deleted_chats "
+                        "WHERE (userID = ? AND friendID = ?) "
+                        "OR (userID = ? AND friendID = ?)"
+                    )
+                );
+
+                getMarkers->setInt(1, userID);
+                getMarkers->setInt(2, friendID);
+                getMarkers->setInt(3, friendID);
+                getMarkers->setInt(4, userID);
+
+                std::unique_ptr<sql::ResultSet> markers(
+                    getMarkers->executeQuery()
+                );
+
+                int myMarker = 0;
+                int theirMarker = 0;
+                bool myDeleted = false;
+                bool theirDeleted = false;
+
+                while (markers->next()) {
+                    int markerUser = markers->getInt("userID");
+                    int marker = markers->getInt(
+                        "deleted_through_messageID"
+                    );
+
+                    if (markerUser == userID) {
+                        myMarker = marker;
+                        myDeleted = true;
+                    } else {
+                        theirMarker = marker;
+                        theirDeleted = true;
+                    }
+                }
+
+                if (myDeleted && theirDeleted) {
+                    // Only messages hidden from both users
+                    // are eligible for permanent deletion.
+                    int cutoff = std::min(
+                        myMarker, theirMarker
+                    );
+
+                    // Collect attached file paths before
+                    // database records are deleted.
+                    std::unique_ptr<sql::PreparedStatement> getMedia(
+                        connection->prepareStatement(
+                            "SELECT mm.mediaURL "
+                            "FROM message_media mm "
+                            "JOIN messages m "
+                            "ON mm.messageID = m.messageID "
+                            "WHERE ((m.senderID = ? AND m.receiverID = ?) "
+                            "OR (m.senderID = ? AND m.receiverID = ?)) "
+                            "AND m.messageID <= ?"
+                        )
+                    );
+
+                    getMedia->setInt(1, userID);
+                    getMedia->setInt(2, friendID);
+                    getMedia->setInt(3, friendID);
+                    getMedia->setInt(4, userID);
+                    getMedia->setInt(5, cutoff);
+
+                    std::unique_ptr<sql::ResultSet> media(
+                        getMedia->executeQuery()
+                    );
+
+                    while (media->next()) {
+                        mediaFiles.push_back(
+                            media->getString("mediaURL").asStdString()
+                        );
+                    }
+
+                    // Delete messages hidden from both users.
+                    // MySQL cascades deletion to message_media.
+                    std::unique_ptr<sql::PreparedStatement> deleteMessages(
+                        connection->prepareStatement(
+                            "DELETE FROM messages "
+                            "WHERE ((senderID = ? AND receiverID = ?) "
+                            "OR (senderID = ? AND receiverID = ?)) "
+                            "AND messageID <= ?"
+                        )
+                    );
+
+                    deleteMessages->setInt(1, userID);
+                    deleteMessages->setInt(2, friendID);
+                    deleteMessages->setInt(3, friendID);
+                    deleteMessages->setInt(4, userID);
+                    deleteMessages->setInt(5, cutoff);
+                    deleteMessages->executeUpdate();
+                }
+
+                connection->commit();
+
+            } catch (...) {
+                connection->rollback();
+                throw;
             }
 
-            // Remember the latest message the user wants to hide
-            std::unique_ptr<sql::PreparedStatement> statement(
-                connection->prepareStatement(
-                    "INSERT INTO deleted_chats "
-                    "(userID, friendID, deleted_through_messageID) "
-                    "SELECT ?, ?, COALESCE(MAX(messageID), 0) "
-                    "FROM messages "
-                    "WHERE (senderID = ? AND receiverID = ?) "
-                    "OR (senderID = ? AND receiverID = ?) "
-                    "ON DUPLICATE KEY UPDATE "
-                    "deleted_through_messageID = GREATEST("
-                    "deleted_through_messageID, "
-                    "VALUES(deleted_through_messageID))"
-                )
+            // Delete image files only after the database commits.
+            for (const auto& mediaURL : mediaFiles) {
+                if (!MediaStorage::deleteFile(mediaURL)) {
+                    std::cerr
+                        << "Could not remove message file: "
+                        << mediaURL << std::endl;
+                }
+            }
+
+            return crow::response(
+                200, "Chat deleted for you."
             );
 
-            statement->setInt(1, userID);
-            statement->setInt(2, friendID);
-            statement->setInt(3, userID);
-            statement->setInt(4, friendID);
-            statement->setInt(5, friendID);
-            statement->setInt(6, userID);
-
-            statement->executeUpdate();
-
-            return crow::response(200, "Chat deleted for you.");
-
         } catch (const sql::SQLException& e) {
-            std::cerr << "Delete chat database error: "
-                      << e.what() << std::endl;
+            std::cerr
+                << "Delete chat database error: "
+                << e.what() << std::endl;
 
             return crow::response(500, "Database error.");
         }
