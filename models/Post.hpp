@@ -15,13 +15,19 @@
         Post(postID, userID,            - Used for retrieving posts from the database.
             content, created_at,
             givenName, surname,
-            profilePicture)
+            profilePicture,
+            likeCount, commentCount,
+            isLiked)
 
         Getters and Setters:            - Standard mutators for post properties.
 
         saveToDatabase()                - Save the post to the `posts` database table.
 
         deleteFromDatabase()            - Delete the post from the database.
+
+        likePost()                      - Adds a like to a post from a user.
+        unlikePost()                    - Removes a users like from post.
+        getPostLikeCount()              - Gets total like count for post.
 
         getPostByID(postID)             - Used to get posts by postID.
 
@@ -50,6 +56,9 @@ PROGRAMMER: Kristofer Starkov
 20NOV2026:  Updated fields to include media information stored in a Media vector.
             Added get/set/add/clear Media functions.
 
+PROGRAMMER: Kristofer Starkov
+26NOV2026:  Added likeCount, commentCount, isLiked fields, and like/unlike functions.
+
 *************************************************************/
 #pragma once
 #include "models/Media.hpp"
@@ -66,6 +75,9 @@ class Post {
         std::string givenName;
         std::string surname;
         std::string profilePicture;
+        unsigned int likeCount;
+        unsigned int commentCount;
+        bool isLiked;
         std::vector<Media> mediaList;
 
     public:
@@ -77,7 +89,9 @@ class Post {
         Post(unsigned int postID, unsigned int userID,
             std::string content, std::string created_at,
             std::string givenName = "", std::string surname = "",
-            std::string profilePicture = "");
+            std::string profilePicture = "",
+            unsigned int likeCount = 0, unsigned int commentCount = 0,
+            bool isLiked = false);
 
         // getters and setters
         unsigned int getPostID() const;
@@ -90,6 +104,10 @@ class Post {
 
         std::string getCreatedAt() const;
 
+        unsigned int getLikeCount() const;
+        unsigned int getCommentCount() const;
+        bool getIsLiked() const;
+
         const std::vector<Media>& getMediaList() const;
         void setMediaList(const std::vector<Media>& mediaList);
         void addMedia(const std::string& mediaType, const std::string& mediaURL);
@@ -99,8 +117,12 @@ class Post {
         bool saveToDatabase();
         bool deleteFromDatabase();
 
-        static Post getPostByID(unsigned int postID);
-        static std::vector<Post> getPostsByUserID(unsigned int userID);
+        static bool likePost(unsigned int postID, unsigned int userID);
+        static bool unlikePost(unsigned int postID, unsigned int userID);
+        static unsigned int getPostLikeCount(unsigned int postID);
+
+        static Post getPostByID(unsigned int postID, unsigned int currentUserID = 0);
+        static std::vector<Post> getPostsByUserID(unsigned int userID, unsigned int currentUserID = 0);
         static std::vector<Post> getPostsFeed(unsigned int userID, unsigned int limit = 20, unsigned int offset = 0);
 
         crow::json::wvalue toJSON() const;
