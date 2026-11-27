@@ -93,6 +93,7 @@ PROGRAMMER: Kristofer Starkov
 #include "MessageController.hpp"
 #include "routes/PostRoutes.hpp"
 #include "routes/MediaRoutes.hpp"
+#include "routes/CommentRoutes.hpp"
 
 int main() {
     crow::SimpleApp app;
@@ -126,11 +127,13 @@ int main() {
 
     crow::Blueprint mediaBlueprint = createMediaBlueprint();
     crow::Blueprint postBlueprint = createPostBlueprint();
+    crow::Blueprint commentBlueprint = createCommentBlueprint();
     crow::Blueprint authBlueprint = createAuthBlueprint();
     crow::Blueprint profileBlueprint = createProfileBlueprint();
     crow::Blueprint friendshipBlueprint = createFriendshipBlueprint();
     app.register_blueprint(mediaBlueprint);
     app.register_blueprint(postBlueprint);
+    app.register_blueprint(commentBlueprint);
     app.register_blueprint(authBlueprint);
     app.register_blueprint(profileBlueprint);
     app.register_blueprint(friendshipBlueprint);

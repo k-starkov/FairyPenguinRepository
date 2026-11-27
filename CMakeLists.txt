@@ -78,12 +78,14 @@ add_executable(${PROJECT_NAME}
     database/Database.cpp
     models/User.cpp
     models/Post.cpp
+    models/Comment.cpp
     models/Friendship.cpp
     models/Media.cpp
     routes/AuthRoutes.cpp
     routes/ProfileRoutes.cpp
     routes/FriendshipRoutes.cpp
     routes/PostRoutes.cpp
+    routes/CommentRoutes.cpp
     routes/MediaRoutes.cpp
     auth/SessionManager.cpp
     MessageController.cpp
