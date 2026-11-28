@@ -49,6 +49,12 @@ PROGRAMMER: Rishi Kathram
             Added automatic friendship updates every
             three seconds without refreshing the page.
 
+PROGRAMMER: Mary Kemner
+27NOV2026:  Loaded user profile picture in profile details.
+            Fixed font size, color, and border of profile initials
+            when user does not have a saved profile picture.
+            Updates number of friend requests in requests button.
+
 *************************************************************/
 document.addEventListener("DOMContentLoaded", async function() {
     let userID = localStorage.getItem("loggedInUserId");
@@ -74,11 +80,11 @@ document.addEventListener("DOMContentLoaded", async function() {
             document.getElementById("bio").innerText = user.user_bio || "";
 
             const avatar = document.getElementById("userPostPFP");
-            avatar.style.width = "3em";
-            avatar.style.height = "3em";
-            avatar.style.overflow = "hidden";
-            avatar.style.flexShrink = "0";
+            avatar.className = "w-[3em] h-[3em] overflow-hidden shrink-0 flex items-center justify-center rounded-full text-teal-800"
             avatar.innerHTML = "";
+            const userAvatar = document.getElementById("userPFP");
+            userAvatar.className = "w-20 h-20 lg:h-30 lg:w-30 overflow-hidden shrink-0 flex items-center justify-center rounded-full text-teal-800";
+            userAvatar.innerHTML = "";
 
             if (user.profile_picture) {
                 const pfp = document.getElementById("loggedInUserProfilePic");
@@ -93,7 +99,30 @@ document.addEventListener("DOMContentLoaded", async function() {
                 img.style.display = "block";
                 avatar.appendChild(img);
             } else {
-                avatar.textContent = initials;
+                avatar.classList.add("border", "border-teal-800");
+                const postInitials = document.createElement("span");
+                postInitials.className = "text-xl font-bold leading-none select-none";
+                postInitials.textContent = initials;
+                avatar.appendChild(postInitials);
+            }
+            if (user.profile_picture) {
+                const pfp = document.getElementById("loggedInUserProfilePic");
+                pfp.src = user.profile_picture.replace("./profile_pictures/", "/profile/pictures/");
+                pfp.classList.remove("hidden");
+                const img = document.createElement("img");
+                img.src = user.profile_picture.replace("./profile_pictures/", "/profile/pictures/");
+                img.alt = `${fullName}'s profile picture`;
+                img.style.width = "100%";
+                img.style.height = "100%";
+                img.style.objectFit = "cover";
+                img.style.display = "block";
+                userAvatar.appendChild(img);
+            } else {
+                userAvatar.classList.add("border", "border-teal-800");
+                const profileInitials = document.createElement("span");
+                profileInitials.className = "text-3xl lg:text-5xl font-bold leading-none select-none";
+                profileInitials.textContent = initials;
+                userAvatar.appendChild(profileInitials);
             }
         }
     } catch (error) {
@@ -225,6 +254,7 @@ document.addEventListener("DOMContentLoaded", async function() {
     });
 });
 
+/*
 document.getElementById("logoutButton").onclick = async function() {
     try {
         const response = await fetch("/user/logout", {
@@ -242,7 +272,13 @@ document.getElementById("logoutButton").onclick = async function() {
         alert("Could not log out. Please try again.");
     }
 };
-
+*/
+function updateRequestCount(count) {
+    const friendRequestCount = document.getElementById("requestCount");
+    if (friendRequestCount) {
+        friendRequestCount.textContent = `(${count})`;
+    }
+}
 
 /* Load incoming friend requests */
 async function loadFriendRequests() {
@@ -258,6 +294,7 @@ async function loadFriendRequests() {
 
         const requests = await response.json();
         requestsList.innerHTML = "";
+        updateRequestCount(requests.length);
 
         if (requests.length === 0) {
             requestsList.textContent = "No pending friend requests.";
@@ -442,7 +479,6 @@ document.addEventListener("DOMContentLoaded", function() {
 
 /* Search users and send friend requests */
 document.addEventListener("DOMContentLoaded", function() {
-    const searchButton = document.getElementById("searchButton");
     const searchInput = document.getElementById("searchUsersBar");
     const searchResults = document.getElementById("searchResults");
 
@@ -584,8 +620,6 @@ if (status === "friends") {
         }
     }
 
-    searchButton.addEventListener("click", searchUsers);
-
     searchInput.addEventListener("keydown", function(event) {
         if (event.key === "Enter") {
             searchUsers();
@@ -593,7 +627,7 @@ if (status === "friends") {
     });
 
     document.addEventListener("click", function(event) {
-    if (!event.target.closest(".searchContainer")) {
+    if (!event.target.closest("#searchContainer")) {
         searchResults.classList.add("hidden");
     }
 });

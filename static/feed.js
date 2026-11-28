@@ -114,7 +114,7 @@ function createPostElement(post) {
     article.innerHTML = `
         <header class="postHeader flex flex-row items-center justify-between mb-4">
             <div class="flex flex-row items-center gap-4">
-                <div class="postAvatar w-[3em] h-[3em] rounded-lg  bg-gray-200 flex items-center justify-center font-bold overflow-hidden shrink-0"></div>
+                <div class="postAvatar w-[3em] h-[3em] rounded-full  bg-gray-200 flex items-center justify-center font-bold overflow-hidden shrink-0"></div>
                 <div>
                     <h4 class="postAuthorName font-bold text-gray-700"></h4>
                     <span class="postTimestamp text-xs text-[rgb(106,125,126)]"></span>
@@ -126,9 +126,21 @@ function createPostElement(post) {
             <p class="postBody text-left text-gray-700"></p>
         </div>
 
+        <svg width="0" height="0" class="absolute" aria-hidden="true">
+            <defs>
+                <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+            </defs>
+        </svg>
+
         <footer class="postInteractions flex flex-row items-center gap-2 mt-4">
-            <button type="button" class="commentButton text-white align-items bg-linear-to-r from-teal-500 to-[rgb(8,165,165)] rounded-2xl px-2 cursor-pointer py-1">Comment</button>
-            <button type="button" class="likeButton text-white align-items bg-linear-to-r from-teal-500 to-[rgb(8,165,165)] rounded-2xl px-2 cursor-pointer py-1">Like</button>
+            <button type="button" class="commentButton flex flex-row gap-2 items-center justify-center text-gray-900 align-items bg-linear-to-r from-teal-300 to-[rgb(18,218,218)] rounded-full px-4 cursor-pointer py-1">
+                <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-chat"/></svg>
+                Comment
+            </button>
+            <button type="button" class="likeButton flex flex-row gap-2 items-center justify-center text-gray-900 align-items bg-linear-to-r from-teal-300 to-[rgb(18,218,218)] rounded-full px-4 cursor-pointer py-1">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" style="width: 1.5em;height: 1.5em;vertical-align: middle;fill: #000000;overflow: hidden;" version="1.1" viewBox="0 0 1024 1024"><path d="M608 256a53.333333 53.333333 0 0 0-106.666667 0v42.666667a202.666667 202.666667 0 0 1-170.666666 200.106666V725.333333A96 96 0 0 0 426.666667 821.333333h298.666666l2.730667 0.128c7.381333 0.64 16.810667-2.048 26.794667-12.032 10.282667-10.282667 19.541333-27.008 24.661333-48.725333l41.685333-208.64A53.248 53.248 0 0 0 768 501.333333h-128a32 32 0 0 1-32-32V256zM160 810.666667a10.666667 10.666667 0 0 0 10.666667 10.666666h85.333333a10.666667 10.666667 0 0 0 10.666667-10.666666v-309.333334H170.666667a10.666667 10.666667 0 0 0-10.666667 10.666667v298.666667z m512-373.333334H768A117.333333 117.333333 0 0 1 885.333333 554.666667c0 2.133333-0.213333 4.224-0.64 6.314666l-42.666666 213.333334-0.213334 0.981333c-7.168 30.592-21.205333 58.88-41.685333 79.36-20.224 20.224-46.506667 32.341333-75.093333 30.677333H426.666667c-38.698667 0-75.946667-14.08-104.96-39.253333a74.581333 74.581333 0 0 1-65.706667 39.253333H170.666667A74.666667 74.666667 0 0 1 96 810.666667v-298.666667A74.666667 74.666667 0 0 1 170.666667 437.333333h128A138.666667 138.666667 0 0 0 437.333333 298.666667V256a117.333333 117.333333 0 0 1 234.666667 0v181.333333z" fill="#051531" /></svg>
+                Like
+            </button>
         </footer>
     `;
 

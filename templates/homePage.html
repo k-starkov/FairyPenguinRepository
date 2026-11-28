@@ -56,6 +56,13 @@ PROGRAMMER: Mary Kemner
 19NOV2026:  Moved assets folder into static folder and updated image
             paths accordingly.
 
+PROGRAMMER: Mary Kemner
+27NOV2026:  Updates stylization of UI to be more visually appealing and consistent.
+
+PROGRAMMER: Mary Kemner
+28NOV2026:  Added friends modal to view friends list, friend requests, and search
+            for friends.
+
 ---------------------------------------------------------------------->
 
 <!DOCTYPE html>
@@ -65,11 +72,27 @@ PROGRAMMER: Mary Kemner
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Home Page</title>
     <link rel="stylesheet" href="../static/output.css">
+
+    <style type="text/tailwindcss">
+        @custom-variant dark (&:where(.dark, .dark *));
+
+        @media (min-height: 700px) {
+            html {
+                font-size: 19px;
+            }
+        }
+    </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script>
+        document.documentElement.classList.remove("dark");
+    </script>
   </head>
 
-  <body class="bg-[rgb(242,255,255)] lg:overflow-hidden lg:h-screen">
-    <div class="fixed top-0 left-0 right-0 z-50 shadow-[0_0_15px_rgba(0,0,0,0.1)] bg-linear-to-r from-cyan-100 via-teal-200 to-teal-300 w-full max-w-full h-14 lg:h-12 flex items-center px-[1em] m-0 justify-between gap-[0.5em]">
-        <button type="button" id="settingsButton" class="w-10 lg:w-9 h-auto cursor-pointer">
+  <body class="bg-[rgb(242,255,255)] has-[dialog[open]]:overflow-hidden">
+
+    <!--
+    <button type="button" id="settingsButton" class="w-10 lg:w-9 h-auto cursor-pointer">
             <img src="../static/assets/settings-icon.jpg" alt="settings icon" class="rounded-lg">
         </button>
 
@@ -88,17 +111,129 @@ PROGRAMMER: Mary Kemner
         <button type="button" id="logoutButton" class="w-10 h-10 lg:w-9 lg:h-9 cursor-pointer">
             <img src="../static/assets/exit-icon.png" alt="exit icon" class="rounded-lg w-10 h-10 lg:w-9 lg:h-9">
         </button>
+    -->
+
+    <div class="fixed top-0 left-0 right-0 z-50 shadow-[0_0_15px_rgba(0,0,0,0.1)] bg-linear-to-r from-cyan-100 via-teal-200 to-teal-300 w-full max-w-full h-14 lg:h-13 flex items-center px-[1em] m-0 justify-between gap-[0.5em]">
+
+        <svg width="0" height="0" class="absolute" aria-hidden="true">
+            <defs>
+                <symbol id="i-home" viewBox="0 0 24 24">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                    <polyline points="9 22 9 12 15 12 15 22"/>
+                </symbol>
+                <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+                <symbol id="i-users" viewBox="0 0 24 24">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </symbol>
+                <symbol id="i-gear" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </symbol>
+                <symbol id="i-search" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </symbol>
+                <symbol id="i-image" viewBox="0 0 24 24">
+                    <rect x="3" y="3" width="18" height="18" rx="2"/>
+                    <circle cx="8.5" cy="8.5" r="1.5"/>
+                    <polyline points="21 15 16 10 5 21"/>
+                </symbol>
+                <symbol id="i-back" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
+                <symbol id="i-edit" viewBox="0 0 24 24">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </symbol>
+                <symbol id="i-send" viewBox="0 0 24 24">
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                    <line x1="22" y1="2" x2="11" y2="13"/>
+                </symbol>
+            </defs>
+        </svg>
+
+        <a href="/home" title="Back to Homepage" class="min-[721px]:block mb-[clamp(6px,0.5vw,24px)] font-black leading-none text-[clamp(34px,4.4vw,70px)] text-teal-600 dark:text-[#5EEAD4] transition-colors duration-200">V</a>
+        <a href="/home" aria-label="Back to Homepage" class="flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-0.5 lg:gap-2.5 shrink-0 h-12 min-w-0 px-3 lg:h-[clamp(42px,3vw,64px)] lg:text-[clamp(20px,2.2vw,32px)] lg:px-7 rounded-full text-2xl min-[721px]:place-items-center min-[721px]:gap-0 min-[721px]:min-w-0 min-[721px]:px-2 min-[721px]:text-[clamp(22px,2.6vw,42px)] bg-linear-to-br from-[#52e4c9] to-[#03ada4] text-white shadow-md transition-colors duration-200 cursor-pointer">
+          <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-home"/></svg>
+          <span class="text-xs font-semibold leading-none">Home</span>
+        </a>
+        <a href="/messages" aria-label="Messages" class="flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-0.5 lg:gap-2.5 shrink-0 h-12 min-w-0 px-3 lg:h-[clamp(42px,3vw,64px)] lg:text-[clamp(20px,2.2vw,32px)] lg:px-7 rounded-full text-2xl min-[721px]:place-items-center min-[721px]:gap-0 min-[721px]:min-w-0 min-[721px]:px-2 min-[721px]:text-[clamp(22px,2.6vw,42px)] text-[#111827] hover:bg-white/50 transition-colors duration-200 cursor-pointer">
+          <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-chat"/></svg>
+          <span class="text-xs font-semibold leading-none">Messages</span>
+        </a>
+        <button type="button" aria-label="Friends" onclick="document.getElementById('friendsModal').showModal()" class="flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-0.5 lg:gap-2.5 shrink-0 h-12 min-w-0 px-3 lg:h-[clamp(42px,3vw,64px)] lg:text-[clamp(20px,2.2vw,32px)] lg:px-7 rounded-full text-2xl min-[721px]:place-items-center min-[721px]:gap-0 min-[721px]:min-w-0 min-[721px]:px-2 min-[721px]:text-[clamp(22px,2.6vw,42px)] text-[#111827] hover:bg-white/50 transition-colors duration-200 cursor-pointer">
+          <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-users"/></svg>
+          <span class="text-xs font-semibold leading-none">Friends</span>
+        </button>
+        <button type="button" aria-label="Settings" class="flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-0.5 lg:gap-2.5 shrink-0 h-12 mask-linear-to-yellow-200 px-3 lg:h-[clamp(42px,3vw,64px)] lg:text-[clamp(20px,2.2vw,32px)] lg:px-7 rounded-full text-2xl min-[721px]:place-items-center min-[721px]:gap-0 min-[721px]:min-w-0 min-[721px]:px-2 min-[721px]:text-[clamp(22px,2.6vw,42px)] text-[#111827] hover:bg-white/50 transition-colors duration-200 cursor-pointer">
+          <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-gear"/></svg>
+          <span class="text-xs font-semibold leading-none">Settings</span>
+        </button>
     </div>
 
-    <div class="homePage mt-14 lg:mt-12 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4 lg:h-[calc(100vh-3em)] lg:p-3 p-4">
-        <!-- Left Column: User Profile -->
-        <button type="button" class="profileMenuBtn px-2 absolute top-22 right-7 font-bold cursor-pointer" aria-label="Post options">&#8942;</button>
+    <dialog id="friendsModal" class="w-11/12 lg:w-4/5 absolute rounded-lg bg-[rgb(218,247,250)] backdrop:bg-black/60 focus:outline-none m-auto p-3 lg:p-6">
+        <div class="flex flex-row justify-between mb-3 lg:mb-5">
+            <h3 class="text-lg lg:text-3xl font-bold text-teal-800 flex flex-row gap-3 lg:gap-5 items-center justify-center">
+                <svg fill="currentColor" class="w-[30px] h-[30px] lg:w-13 lg:h-13" viewBox="0 -64 640 640" xmlns="http://www.w3.org/2000/svg"><path d="M192 256c61.9 0 112-50.1 112-112S253.9 32 192 32 80 82.1 80 144s50.1 112 112 112zm76.8 32h-8.3c-20.8 10-43.9 16-68.5 16s-47.6-6-68.5-16h-8.3C51.6 288 0 339.6 0 403.2V432c0 26.5 21.5 48 48 48h288c26.5 0 48-21.5 48-48v-28.8c0-63.6-51.6-115.2-115.2-115.2zM480 256c53 0 96-43 96-96s-43-96-96-96-96 43-96 96 43 96 96 96zm48 32h-3.8c-13.9 4.8-28.6 8-44.2 8s-30.3-3.2-44.2-8H432c-20.4 0-39.2 5.9-55.7 15.4 24.4 26.3 39.7 61.2 39.7 99.8v38.4c0 2.2-.5 4.3-.6 6.4H592c26.5 0 48-21.5 48-48 0-61.9-50.1-112-112-112z"/></svg>
+                Friends
+            </h3>
+            <svg id="exitFriendsModal" class="text-teal-800 cursor-pointer" width="20px" height="20px" viewBox="0 0 28 28" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M2.32129 2.32363C2.72582 1.9191 3.38168 1.9191 3.78621 2.32363L25.6966 24.234C26.1011 24.6385 26.1011 25.2944 25.6966 25.6989C25.2921 26.1035 24.6362 26.1035 24.2317 25.6989L2.32129 3.78854C1.91676 3.38402 1.91676 2.72815 2.32129 2.32363Z" fill="currentColor"/><path d="M25.6787 2.30339C25.2742 1.89887 24.6183 1.89887 24.2138 2.30339L2.30339 24.2138C1.89887 24.6183 1.89887 25.2742 2.30339 25.6787C2.70792 26.0832 3.36379 26.0832 3.76831 25.6787L25.6787 3.76831C26.0832 3.36379 26.0832 2.70792 25.6787 2.30339Z" fill="currentColor"/></svg>
+        </div>
+
+        <div class="flex flex-row gap-2">
+            <button type="button" aria-pressed="true" class="w-full p-2 aria-pressed:bg-linear-to-r border-2 aria-pressed:border-teal-400 border-teal-200 aria-pressed:from-teal-300 aria-pressed:to-[rgb(18,218,218)] rounded-xl cursor-pointer flex flex-row gap-2 items-center justify-center m-auto">
+                <svg fill="#000000" class="w-[20px] h-[20px] lg:w-6 lg:h-6" viewBox="0 -64 640 640" xmlns="http://www.w3.org/2000/svg"><path d="M192 256c61.9 0 112-50.1 112-112S253.9 32 192 32 80 82.1 80 144s50.1 112 112 112zm76.8 32h-8.3c-20.8 10-43.9 16-68.5 16s-47.6-6-68.5-16h-8.3C51.6 288 0 339.6 0 403.2V432c0 26.5 21.5 48 48 48h288c26.5 0 48-21.5 48-48v-28.8c0-63.6-51.6-115.2-115.2-115.2zM480 256c53 0 96-43 96-96s-43-96-96-96-96 43-96 96 43 96 96 96zm48 32h-3.8c-13.9 4.8-28.6 8-44.2 8s-30.3-3.2-44.2-8H432c-20.4 0-39.2 5.9-55.7 15.4 24.4 26.3 39.7 61.2 39.7 99.8v38.4c0 2.2-.5 4.3-.6 6.4H592c26.5 0 48-21.5 48-48 0-61.9-50.1-112-112-112z"/></svg>
+                Friends
+            </button>
+            <button type="button" aria-pressed="false" class="w-full p-2 aria-pressed:bg-linear-to-r border-2 aria-pressed:border-teal-400 border-teal-200 aria-pressed:from-teal-300 aria-pressed:to-[rgb(18,218,218)] rounded-xl cursor-pointer flex flex-row gap-1 items-center justify-center m-auto">
+                <svg class="w-[20px] h-[20px] lg:w-6 lg:h-6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12.0009 5C13.4331 5 14.8066 5.50571 15.8193 6.40589C16.832 7.30606 17.4009 8.52696 17.4009 9.8C17.4009 11.7691 17.846 13.2436 18.4232 14.3279C19.1606 15.7133 19.5293 16.406 19.5088 16.5642C19.4849 16.7489 19.4544 16.7997 19.3026 16.9075C19.1725 17 18.5254 17 17.2311 17H6.77066C5.47638 17 4.82925 17 4.69916 16.9075C4.54741 16.7997 4.51692 16.7489 4.493 16.5642C4.47249 16.406 4.8412 15.7133 5.57863 14.3279C6.1558 13.2436 6.60089 11.7691 6.60089 9.8C6.60089 8.52696 7.16982 7.30606 8.18251 6.40589C9.19521 5.50571 10.5687 5 12.0009 5ZM12.0009 5V3M9.35489 20C10.0611 20.6233 10.9888 21.0016 12.0049 21.0016C13.0209 21.0016 13.9486 20.6233 14.6549 20" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Requests
+                <span id="requestCount">(0)</span>
+            </button>
+        </div>
+
+        <div id="friendsTab" class="">
+            <div id="searchContainer" class="mt-3 w-full">
+                <div class="relative w-full">
+                    <svg class="text-gray-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" width="20px" height="20px" viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg">
+                        <g id="Interface / Search_Magnifying_Glass">
+                            <path id="Vector" d="M15 15L21 21M10 17C6.13401 17 3 13.866 3 10C3 6.13401 6.13401 3 10 3C13.866 3 17 6.13401 17 10C17 13.866 13.866 17 10 17Z" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </g>
+                    </svg>
+                    <input type="text" placeholder="Search for friends..." id="searchUsersBar" class="rounded-2xl lg:rounded-xl px-2 pl-10 bg-white shadow-[0_0_15px_rgba(0,0,0,0.1)] w-full h-10">
+                </div>
+                <div id="searchResults" class="hidden"></div>
+            </div>
+
+            <div class="w-full mt-4">
+                <ul id="friendsList" class="w-full">
+                    <li class="mt-3">Loading friends...</li>
+                </ul>
+            </div>
+        </div>
+
+        <div id="requestsTab" class="hidden">
+            <div class="w-full mt-4">
+                <ul id="friendRequestsList" class="w-full mt-2">
+                    <li>Loading requests...</li>
+                </ul>
+            </div>
+        </div>
+    </dialog>
+
+    <div class="homePage lg:overflow-y-auto lg:[&::-webkit-scrollbar]:w-2 lg:[&::-webkit-scrollbar-track]:bg-transparent lg:[&::-webkit-scrollbar-thumb]:bg-[rgb(142,165,167)] lg:[&::-webkit-scrollbar-thumb]:rounded-full lg:[&::-webkit-scrollbar-thumb:hover]:bg-[rgb(106,125,126)] lg:pb-3 mt-14 lg:mt-13 flex flex-col gap-3 lg:h-[calc(100vh-4em)] lg:p-3 p-4">
+        <!-- Top Row: User Profile -->
+        <button type="button" class="lg:hidden md:hidden profileMenuBtn px-2 absolute top-22 right-7 font-bold cursor-pointer" aria-label="Post options">&#8942;</button>
         <div class="profileMenuDropdown hidden absolute top-27 right-2 mt-2 bg-white border border-[rgb(197,220,221)] shadow-lg rounded-lg z-10">
             <button type="button" class="editProfileButton px-4 py-2 text-left cursor-pointer text-gray-700">Edit</button>
         </div>
 
-        <div class="userProfile bg-white flex flex-row gap-3 lg:flex-col items-center border-2 border-[rgb(197,220,221)] shadow-[0_0_15px_rgba(0,0,0,0.1)] rounded-lg text-center min-w-0 col-start-1 row-start-1 md:col-span-1 lg:col-span-1">
-            <div id="dragAndDrop" class="relative ml-3 my-3 lg:mx-auto lg:border-2 lg:border-[rgb(197,220,221)] rounded-lg overflow-hidden w-20 h-20 lg:w-36 lg:h-36 shrink-0">
+        <div class="userProfile lg:mx-2 lg:p-4 p-2 bg-white flex flex-row gap-3 items-center border-2 border-[rgb(197,220,221)] shadow-[0_0_15px_rgba(0,0,0,0.1)] rounded-lg text-center min-w-0">
+            <div id="userPFP" class="w-20 h-20 lg:w-30 lg:h-30 rounded-full shrink-0"></div>
+            <div id="dragAndDrop" class="hidden relative ml-3 lg:mx-auto lg:border-2 lg:border-[rgb(197,220,221)] rounded-lg overflow-hidden w-20 h-20 lg:w-30 lg:h-30 shrink-0 my-3">
                 <img src="" alt="user profile" id="loggedInUserProfilePic" class="absolute inset-0 w-full h-full object-cover rounded-lg hidden">
                 <p id="defaultText" class="hidden">Drag and drop a new profile picture here</p>
                 <div class="absolute bottom-0 left-0 z-20">
@@ -108,24 +243,39 @@ PROGRAMMER: Mary Kemner
                 </div>
             </div>
             <span id="pfpStatusMessage" class="text-green hidden -mb-[1em]">Profile picture updated!</span>
-            <div class="flex flex-col align-items justify-content items-center">
-                <h4 id="loggedInUserName" class="w-full text-left text-gray-700 font-bold text-xl lg:text-3xl lg:mb-10 lg:mt-[1em]">User Name</h4>
-                <div class="userBio items-start text-left flex flex-col lg:border-2 lg:border-[rgb(197,220,221)] lg:rounded-lg w-full min-w-0">
-                    <p class="text-lg hidden lg:block lg:text-2xl lg:px-4 py-2">Bio</p>
-                    <p id="bio" class="text-base lg:hidden text-gray-500"></p>
-                    <textarea id="loggedInUserBio" rows="2" cols="15" placeholder="Write something about yourself..." class="hidden lg:block resize-none lg:border lg:border-gray-600 rounded-lg p-2 w-full max-w-full min-w-0 lg:box-border mx-auto"></textarea>
-                    <button type="button" id="saveBioButton" class="hidden lg:block cursor-pointer rounded-lg text-lg mx-4 my-2 bg-gray-300 border border-gray-600">Save Bio</button>
+            <div class="flex flex-col align-items justify-content items-center lg:items-start">
+                <h4 id="loggedInUserName" class="w-full text-left text-gray-700 font-bold text-xl lg:text-3xl lg:mb-3 lg:ml-5">User Name</h4>
+                <p id="bio" class="text-left text-gray-500 lg:ml-5"></p>
+                <div class="userBio flex-1 items-start text-left flex flex-col lg:rounded-lg w-full min-w-0">
+                    <p class="text-lg hidden lg:text-xl lg:px-4 py-2">Bio</p>
+                    <textarea id="loggedInUserBio" rows="1" cols="35" placeholder="Write something about yourself..." class="hidden resize-none lg:border lg:border-gray-600 rounded-lg p-2 w-full max-w-full min-w-0 lg:box-border mx-auto"></textarea>
+                    <button type="button" id="saveBioButton" class="hidden cursor-pointer rounded-lg text-lg mx-4 my-2 bg-gray-300 border border-gray-600">Save Bio</button>
                     <span id="bioStatusMessage" class="text-green hidden mx-4">Bio updated!</span>
                 </div>
             </div>
+            <button type="button" id="editProfile" class="hidden lg:flex flex-row gap-2 bg-linear-to-br from-[#52e4c9] to-[#03ada4] text-gray-900 shadow-md transition-colors duration-200 cursor-pointer rounded-full p-2 px-5 text-xl ml-auto shrink-0">
+                <svg fill="#000000" height="800px" width="800px" version="1.1" id="Layer_1" class="w-5 h-auto" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" enable-background="new 0 0 512 512" xml:space="preserve">
+                    <path d="M70.2,337.4l104.4,104.4L441.5,175L337,70.5L70.2,337.4z M0.6,499.8c-2.3,9.3,2.3,13.9,11.6,11.6L151.4,465L47,360.6
+                        L0.6,499.8z M487.9,24.1c-46.3-46.4-92.8-11.6-92.8-11.6c-7.6,5.8-34.8,34.8-34.8,34.8l104.4,104.4c0,0,28.9-27.2,34.8-34.8
+                        C499.5,116.9,534.3,70.6,487.9,24.1z"/>
+                </svg>
+                Edit Profile
+            </button>
         </div>
 
         <!-- Center Column: Create Post & News Feed -->
-        <div class="newsFeed lg:px-2 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:[&::-webkit-scrollbar]:w-2 lg:[&::-webkit-scrollbar-track]:bg-transparent lg:[&::-webkit-scrollbar-thumb]:bg-[rgb(142,165,167)] lg:[&::-webkit-scrollbar-thumb]:rounded-full lg:[&::-webkit-scrollbar-thumb:hover]:bg-[rgb(106,125,126)] flex flex-col items-center text-center col-span-1 row-start-2 min-w-0 lg:col-span-2 lg:col-start-2 lg:row-start-1">
+        <div class="newsFeed lg:px-2 lg:h-full lg:min-h-0 flex flex-col items-center text-center col-span-1 row-start-2 min-w-0 lg:col-span-2 lg:col-start-2 lg:row-start-1">
             <div class="createPostSection bg-white mt-1 lg:mt-0 border-2 border-[rgb(197,220,221)] shadow-[0_0_15px_rgba(0,0,0,0.1)] rounded-lg w-full min-h-[5em] p-4 flex flex-row items-center justify-between gap-2">
-                <div id="userPostPFP" class="w-[3em] h-[3em] rounded-lg mr-1"></div>
-                <button id="newPostContent" class="text-white shadow-[0_0_15px_rgba(0,0,0,0.1)] bg-linear-to-r from-teal-500 to-[rgb(12,180,180)] rounded-xl px-2 flex-1 w-full h-12 cursor-pointer text-lg">Create Post</button>
-                <button type="button" id="createPostButton" class="hidden lg:block border border-gray-600 rounded-lg px-2 bg-gray-200 cursor-pointer ml-1">Create Post</button>
+                <div id="userPostPFP" class="w-[3em] h-[3em] rounded-full mr-1"></div>
+                <button id="newPostContent" class="flex flex-row gap-2 items-center justify-center text-gray-900 shadow-[0_0_15px_rgba(0,0,0,0.1)] bg-linear-to-r from-teal-300 to-[rgb(18,218,218)] rounded-full px-2 w-full h-12 cursor-pointer text-xl">
+                    <svg fill="#000000" height="800px" width="800px" version="1.1" id="Layer_1" class="w-5 h-auto" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" enable-background="new 0 0 512 512" xml:space="preserve">
+                    <path d="M70.2,337.4l104.4,104.4L441.5,175L337,70.5L70.2,337.4z M0.6,499.8c-2.3,9.3,2.3,13.9,11.6,11.6L151.4,465L47,360.6
+                        L0.6,499.8z M487.9,24.1c-46.3-46.4-92.8-11.6-92.8-11.6c-7.6,5.8-34.8,34.8-34.8,34.8l104.4,104.4c0,0,28.9-27.2,34.8-34.8
+                        C499.5,116.9,534.3,70.6,487.9,24.1z"/>
+                    </svg>
+                    Create Post
+                </button>
+                <button type="button" id="createPostButton" class="hidden border border-gray-600 rounded-lg px-2 bg-gray-200 cursor-pointer ml-1">Create Post</button>
             </div>
 
             <div id="postsContainer" class="w-full flex flex-col items-center"></div>
@@ -133,16 +283,14 @@ PROGRAMMER: Mary Kemner
             <p id="feedLoadingMessage" class="text-gray-500 my-4 hidden">Loading posts...</p>
         </div>
 
-
-
 <!-- Right Column: Friends List -->
-<div class="friendsList hidden lg:grid px-2 lg:px-5 bg-white flex flex-col items-center border-2 border-[rgb(197,220,221)] shadow-[0_0_15px_rgba(0,0,0,0.1)] rounded-lg text-center min-w-0 col-start-2 row-start-1 md:col-span-1 lg:col-span-1 lg:col-start-4">
+<div class="friendsList hidden px-2 lg:px-5 bg-white flex flex-col items-center border-2 border-[rgb(197,220,221)] shadow-[0_0_15px_rgba(0,0,0,0.1)] rounded-lg text-center min-w-0 col-start-2 row-start-1 md:col-span-1 lg:col-span-1 lg:col-start-4">
 
     <h3 id="friendsTitle" class="font-bold text-2xl mt-6">
         Friends List
     </h3>
 
-    <!-- Friend Requests Section -->
+     <!-- Friend Requests Section -->
     <div class="w-full mt-4">
         <h4 class="font-bold text-lg">Friend Requests</h4>
 
@@ -153,7 +301,7 @@ PROGRAMMER: Mary Kemner
 
     <hr class="w-full mt-4 border-gray-600">
 
-    <!-- Real Friends Section -->
+     <!-- Real Friends Section -->
     <div class="w-full mt-4">
         <h4 class="font-bold text-lg">Friends</h4>
 
@@ -174,5 +322,13 @@ PROGRAMMER: Mary Kemner
 
     <script src="/static/homePage.js"></script>
     <script src="/static/feed.js"></script>
+    <script>
+        const friendsModal = document.getElementById("friendsModal")
+        friendsModal.showModal();
+        const exitFriendsModal = document.getElementById("exitFriendsModal");
+        exitFriendsModal.addEventListener("click", () => {
+            friendsModal.close();
+        });
+    </script>
   </body>
 </html>
