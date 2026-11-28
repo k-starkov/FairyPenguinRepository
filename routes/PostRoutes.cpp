@@ -18,6 +18,10 @@
         ROUTE("/feed/<uint>")       - Route for a users post feed, which contains
                                       only their friends posts.
 
+        ROUTE("/like/<uint>")       - Route to allow a user to like a post
+
+        ROUTE("/unlike/<uint>")     - Route to unlike a post
+
 **************************************************************
 REVISION HISTORY ABSTRACT
 
@@ -33,6 +37,9 @@ PROGRAMMER: Kristofer Starkov
 PROGRAMMER: Kristofer Starkov
 21NOV2026:  Updated "/create" to utilize Media List from post media functions.
             Added ROUTE("/update/<uint>"), and updated responsibilities section.
+
+PROGRAMMER: Kristofer Starkov
+26NOV2026:  Added routes to like and unlike posts.
 
 *************************************************************/
 #include "PostRoutes.hpp"
@@ -180,7 +187,7 @@ crow::Blueprint createPostBlueprint() {
     });
 
     
-    CROW_BP_ROUTE(postBlueprint, "/delete/<uint>").methods(crow::HTTPMethod::Delete)
+    CROW_BP_ROUTE(postBlueprint, "/delete/<uint>").methods(crow::HTTPMethod::DELETE)
     ([](const crow::request& req, unsigned int postID) {
         unsigned int userID = SessionManager::getLoggedInUserID(req);
         if (userID == 0) {
@@ -208,7 +215,7 @@ crow::Blueprint createPostBlueprint() {
     });
 
 
-    CROW_BP_ROUTE(postBlueprint, "/feed/<uint>").methods(crow::HTTPMethod::Get)
+    CROW_BP_ROUTE(postBlueprint, "/feed/<uint>").methods(crow::HTTPMethod::GET)
     ([](const crow::request& req, unsigned int userID) {
         if (userID == 0) {
             return crow::response(400, "Invalid user ID.");
@@ -236,6 +243,48 @@ crow::Blueprint createPostBlueprint() {
             responseJson[i++] = post.toJSON();
         }
 
+        return crow::response(200, responseJson);
+    });
+
+    CROW_BP_ROUTE(postBlueprint, "/like/<uint>").methods(crow::HTTPMethod::POST)
+    ([](const crow::request& req, unsigned int postID) {
+        unsigned int userID = SessionManager::getLoggedInUserID(req);
+        if(userID == 0) {
+            return crow::response(401, "Please log in first.");
+        }
+
+        if (postID == 0 || Post::getPostByID(postID).getPostID() == 0) {
+            return crow::response(404, "Post not found.");
+        }
+
+        if (!Post::likePost(postID, userID)) {
+            return crow::response(500, "Failed to like post.");
+        }
+
+        crow::json::wvalue responseJson;
+        responseJson["like_count"] = Post::getPostLikeCount(postID);
+        responseJson["is_liked"] = true;
+        return crow::response(200, responseJson);
+    });
+
+    CROW_BP_ROUTE(postBlueprint, "/unlike/<uint>").methods(crow::HTTPMethod::POST)
+    ([](const crow::request& req, unsigned int postID) {
+        unsigned int userID = SessionManager::getLoggedInUserID(req);
+        if(userID == 0) {
+            return crow::response(401, "Please log in first.");
+        }
+
+        if (postID == 0 || Post::getPostByID(postID).getPostID() == 0) {
+            return crow::response(404, "Post not found.");
+        }
+
+        if (!Post::unlikePost(postID, userID)) {
+            return crow::response(500, "Failed to unlike post.");
+        }
+
+        crow::json::wvalue responseJson;
+        responseJson["like_count"] = Post::getPostLikeCount(postID);
+        responseJson["is_liked"] = false;
         return crow::response(200, responseJson);
     });
 
