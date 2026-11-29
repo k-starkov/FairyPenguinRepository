@@ -53,6 +53,10 @@ PROGRAMMER: Mary Kemner
             
 PROGRAMMER: Kristofer Starkov
 21NOV2026:  Updated to 
+
+PROGRAMMER: Mary Kemner
+29NOV2026:  Updated create post functionality to include and display images that 
+            were uploaded with a file picker.
 *************************************************************/
 
 // can replace this with the SessionManager cookies class when that is finished.
@@ -99,6 +103,29 @@ const postsContainer = document.getElementById("postsContainer");
 const feedLoadingMessage = document.getElementById("feedLoadingMessage");
 const newPostContent = document.getElementById("newPostContent");
 const createPostButton = document.getElementById("createPostButton");
+const addImageIcon = document.getElementById("addImageIcon");
+const postImageInput = document.getElementById("postImageInput");
+const imageFileName = document.getElementById("imageFileName");
+
+if (addImageIcon && postImageInput) {
+    addImageIcon.addEventListener("click", () => {
+        postImageInput.click();
+    });
+
+    postImageInput.addEventListener("change", () => {
+        const files = Array.from(postImageInput.files);
+        if (files.length === 0) {
+            document.getElementById("imageFileName").innerHTML = "";
+            return;
+        }
+
+        let resultString = "";
+        files.forEach((file, i) => {
+            resultString = `${resultString}${i > 0 ? ", " : ""}${file.name}`;
+            document.getElementById("imageFileName").innerHTML = resultString;
+        });
+    });
+}
 
 function createPostElement(post) {
     const currentUser = getLoggedInUser();
@@ -123,7 +150,7 @@ function createPostElement(post) {
         </header>
 
         <div class="postContent my-2">
-            <p class="postBody text-left text-gray-700"></p>
+            <p class="postBody text-left text-gray-700 whitespace-pre-line"></p>
         </div>
 
         <svg width="0" height="0" class="absolute" aria-hidden="true">
@@ -166,6 +193,24 @@ function createPostElement(post) {
     article.querySelector(".postAuthorName").textContent = fullName;
     article.querySelector(".postTimestamp").textContent = timeAgo(post.created_at);
     article.querySelector(".postBody").textContent = post.content || "";
+
+    const postContentEl = article.querySelector(".postContent");
+    const mediaList = Array.isArray(post.media)
+        ? post.media
+        : (post.media_url || post.image_url || post.media ? [post.media_url || post.image_url || post.media] : []);
+
+    mediaList.forEach(mediaItem => {
+        const rawSrc = typeof mediaItem === "string" ? mediaItem : (mediaItem.mediaURL || mediaItem.media_url || mediaItem.url || mediaItem.file_path || mediaItem.path);
+        if (!rawSrc) {
+            return;
+        }
+
+        const postImg = document.createElement("img");
+        postImg.src = rawSrc.replace(/^\.\//, "/");
+        postImg.alt = "Post attachment";
+        postImg.className = "mt-3 rounded-lg max-h-96 w-auto max-w-full object-contain";
+        postContentEl.appendChild(postImg);
+    });    
 
     if (Number(post.userID) === currentUser.userID) {
         const menuWrapper = document.createElement("div");
@@ -245,8 +290,7 @@ async function loadMorePosts() {
 if (createPostButton && newPostContent) {
     createPostButton.addEventListener("click", async () => {
         const content = newPostContent.value.trim();
-        const mediaInput = document.getElementById("newPostMedia");
-        const hasFiles = mediaInput && mediaInput.files && mediaInput.files.length > 0;
+        const hasFiles = postImageInput && postImageInput.files && postImageInput.files.length > 0;
 
         if (!content && !hasFiles) {
             return;
@@ -258,9 +302,7 @@ if (createPostButton && newPostContent) {
             formData.append("content", content);
         }
         if (hasFiles) {
-            for (const file of mediaInput.files) {
-                formData.append("media", file);
-            }
+            formData.append("media", postImageInput.files[0]);
         }
 
         createPostButton.disabled = true;
@@ -292,7 +334,10 @@ if (createPostButton && newPostContent) {
             postsContainer.prepend(createPostElement(createdPost));
             offset += 1;
             newPostContent.value = "";
-            if (mediaInput) mediaInput.value = "";
+            if (postImageInput) postImageInput.value = "";
+            if (imageFileName) imageFileName.textContent = "";
+            const createPostModal = document.getElementById("createPostModal");
+            createPostModal.close();
         } catch (error) {
             console.error("Failed to create post:", error);
         } finally {

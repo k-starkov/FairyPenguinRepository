@@ -62,6 +62,9 @@ PROGRAMMER: Mary Kemner
 PROGRAMMER: Mary Kemner
 28NOV2026:  Added friends modal to view friends list, friend requests, and search
             for friends.
+        
+PROGRAMMER: Mary Kemner
+29NOV2026:  Added create post modal to add text and images to create a post.
 
 ---------------------------------------------------------------------->
 
@@ -182,11 +185,11 @@ PROGRAMMER: Mary Kemner
         </div>
 
         <div class="flex flex-row gap-2">
-            <button type="button" aria-pressed="true" class="w-full p-2 aria-pressed:bg-linear-to-r border-2 aria-pressed:border-teal-400 border-teal-200 aria-pressed:from-teal-300 aria-pressed:to-[rgb(18,218,218)] rounded-xl cursor-pointer flex flex-row gap-2 items-center justify-center m-auto">
+            <button type="button" id="friendsTabBtn" aria-pressed="true" class="w-full p-2 aria-pressed:bg-linear-to-r border-2 aria-pressed:border-teal-400 border-teal-200 aria-pressed:from-teal-300 aria-pressed:to-[rgb(18,218,218)] rounded-xl cursor-pointer flex flex-row gap-2 items-center justify-center m-auto">
                 <svg fill="#000000" class="w-[20px] h-[20px] lg:w-6 lg:h-6" viewBox="0 -64 640 640" xmlns="http://www.w3.org/2000/svg"><path d="M192 256c61.9 0 112-50.1 112-112S253.9 32 192 32 80 82.1 80 144s50.1 112 112 112zm76.8 32h-8.3c-20.8 10-43.9 16-68.5 16s-47.6-6-68.5-16h-8.3C51.6 288 0 339.6 0 403.2V432c0 26.5 21.5 48 48 48h288c26.5 0 48-21.5 48-48v-28.8c0-63.6-51.6-115.2-115.2-115.2zM480 256c53 0 96-43 96-96s-43-96-96-96-96 43-96 96 43 96 96 96zm48 32h-3.8c-13.9 4.8-28.6 8-44.2 8s-30.3-3.2-44.2-8H432c-20.4 0-39.2 5.9-55.7 15.4 24.4 26.3 39.7 61.2 39.7 99.8v38.4c0 2.2-.5 4.3-.6 6.4H592c26.5 0 48-21.5 48-48 0-61.9-50.1-112-112-112z"/></svg>
                 Friends
             </button>
-            <button type="button" aria-pressed="false" class="w-full p-2 aria-pressed:bg-linear-to-r border-2 aria-pressed:border-teal-400 border-teal-200 aria-pressed:from-teal-300 aria-pressed:to-[rgb(18,218,218)] rounded-xl cursor-pointer flex flex-row gap-1 items-center justify-center m-auto">
+            <button type="button" id="requestsTabBtn" aria-pressed="false" class="w-full p-2 aria-pressed:bg-linear-to-r border-2 aria-pressed:border-teal-400 border-teal-200 aria-pressed:from-teal-300 aria-pressed:to-[rgb(18,218,218)] rounded-xl cursor-pointer flex flex-row gap-1 items-center justify-center m-auto">
                 <svg class="w-[20px] h-[20px] lg:w-6 lg:h-6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M12.0009 5C13.4331 5 14.8066 5.50571 15.8193 6.40589C16.832 7.30606 17.4009 8.52696 17.4009 9.8C17.4009 11.7691 17.846 13.2436 18.4232 14.3279C19.1606 15.7133 19.5293 16.406 19.5088 16.5642C19.4849 16.7489 19.4544 16.7997 19.3026 16.9075C19.1725 17 18.5254 17 17.2311 17H6.77066C5.47638 17 4.82925 17 4.69916 16.9075C4.54741 16.7997 4.51692 16.7489 4.493 16.5642C4.47249 16.406 4.8412 15.7133 5.57863 14.3279C6.1558 13.2436 6.60089 11.7691 6.60089 9.8C6.60089 8.52696 7.16982 7.30606 8.18251 6.40589C9.19521 5.50571 10.5687 5 12.0009 5ZM12.0009 5V3M9.35489 20C10.0611 20.6233 10.9888 21.0016 12.0049 21.0016C13.0209 21.0016 13.9486 20.6233 14.6549 20" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
@@ -220,6 +223,34 @@ PROGRAMMER: Mary Kemner
                 <ul id="friendRequestsList" class="w-full mt-2">
                     <li>Loading requests...</li>
                 </ul>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog id="createPostModal" class="w-11/12 lg:w-4/5 absolute rounded-lg bg-[rgb(218,247,250)] backdrop:bg-black/60 focus:outline-none m-auto p-3 lg:p-6">
+        <div class="flex flex-row justify-between mb-3 lg:mb-5">
+            <h3 class="text-lg lg:text-3xl font-bold text-teal-800 flex flex-row gap-3 lg:gap-5 items-center justify-center">
+                <svg fill="currentColor" class="w-6 h-6 lg:w-10 lg:h-10" version="1.1" id="Layer_1" class="w-5 h-auto" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" enable-background="new 0 0 512 512" xml:space="preserve">
+                    <path d="M70.2,337.4l104.4,104.4L441.5,175L337,70.5L70.2,337.4z M0.6,499.8c-2.3,9.3,2.3,13.9,11.6,11.6L151.4,465L47,360.6
+                        L0.6,499.8z M487.9,24.1c-46.3-46.4-92.8-11.6-92.8-11.6c-7.6,5.8-34.8,34.8-34.8,34.8l104.4,104.4c0,0,28.9-27.2,34.8-34.8
+                        C499.5,116.9,534.3,70.6,487.9,24.1z"/>
+                </svg>
+                Create a Post
+            </h3>
+            <svg id="exitPostModal" class="text-teal-800 cursor-pointer" width="20px" height="20px" viewBox="0 0 28 28" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M2.32129 2.32363C2.72582 1.9191 3.38168 1.9191 3.78621 2.32363L25.6966 24.234C26.1011 24.6385 26.1011 25.2944 25.6966 25.6989C25.2921 26.1035 24.6362 26.1035 24.2317 25.6989L2.32129 3.78854C1.91676 3.38402 1.91676 2.72815 2.32129 2.32363Z" fill="currentColor"/><path d="M25.6787 2.30339C25.2742 1.89887 24.6183 1.89887 24.2138 2.30339L2.30339 24.2138C1.89887 24.6183 1.89887 25.2742 2.30339 25.6787C2.70792 26.0832 3.36379 26.0832 3.76831 25.6787L25.6787 3.76831C26.0832 3.36379 26.0832 2.70792 25.6787 2.30339Z" fill="currentColor"/></svg>
+        </div>
+
+        <div class="flex flex-col gap-2">
+            <textarea type="text" id="newPostContent" rows="5" cols="25" placeholder="What's on your mind?" class="w-full lg:h-50 border border-gray-800 rounded-lg p-3 text-lg"></textarea>
+            <div class="flex flex-row justify-between items-center">
+                <div class="flex flex-row items-center gap-2 min-w-0">
+                    <svg id="addImageIcon" xmlns="http://www.w3.org/2000/svg" class="icon cursor-pointer w-7 h-7 lg:w-10 lg:h-10 align-middle fill-black overflow-hidden shrink-0" version="1.1" viewBox="0 0 1024 1024">
+                        <path d="M928 160H96c-17.7 0-32 14.3-32 32v640c0 17.7 14.3 32 32 32h832c17.7 0 32-14.3 32-32V192c0-17.7-14.3-32-32-32z m-40 632H136v-39.9l138.5-164.3 150.1 178L658.1 489 888 761.6V792z m0-129.8L664.2 396.8c-3.2-3.8-9-3.8-12.2 0L424.6 666.4l-144-170.7c-3.2-3.8-9-3.8-12.2 0L136 652.7V232h752v430.2zM304 456a88 88 0 1 0 0-176 88 88 0 0 0 0 176z m0-116c15.5 0 28 12.5 28 28s-12.5 28-28 28-28-12.5-28-28 12.5-28 28-28z" />
+                    </svg>
+                    <input type="file" id="postImageInput" accept="image/*" class="hidden">
+                    <span id="imageFileName" class="text-sm text-gray-700 truncate"></span>
+                </div>
+                <button type="button" id="createPostButton" class="rounded-full bg-linear-to-r border-2 border-teal-400 from-teal-300 to-[rgb(18,218,218)] px-3 lg:px-5 py-1 lg:py-2 cursor-pointer shrink-0 whitespace-nowrap">Create Post</button>
             </div>
         </div>
     </dialog>
@@ -267,7 +298,7 @@ PROGRAMMER: Mary Kemner
         <div class="newsFeed lg:px-2 lg:h-full lg:min-h-0 flex flex-col items-center text-center col-span-1 row-start-2 min-w-0 lg:col-span-2 lg:col-start-2 lg:row-start-1">
             <div class="createPostSection bg-white mt-1 lg:mt-0 border-2 border-[rgb(197,220,221)] shadow-[0_0_15px_rgba(0,0,0,0.1)] rounded-lg w-full min-h-[5em] p-4 flex flex-row items-center justify-between gap-2">
                 <div id="userPostPFP" class="w-[3em] h-[3em] rounded-full mr-1"></div>
-                <button id="newPostContent" class="flex flex-row gap-2 items-center justify-center text-gray-900 shadow-[0_0_15px_rgba(0,0,0,0.1)] bg-linear-to-r from-teal-300 to-[rgb(18,218,218)] rounded-full px-2 w-full h-12 cursor-pointer text-xl">
+                <button id="newPostButton" onclick="document.getElementById('createPostModal').showModal()" class="flex flex-row gap-2 items-center justify-center text-gray-900 shadow-[0_0_15px_rgba(0,0,0,0.1)] bg-linear-to-r from-teal-300 to-[rgb(18,218,218)] rounded-full px-2 w-full h-12 cursor-pointer text-xl">
                     <svg fill="#000000" height="800px" width="800px" version="1.1" id="Layer_1" class="w-5 h-auto" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" enable-background="new 0 0 512 512" xml:space="preserve">
                     <path d="M70.2,337.4l104.4,104.4L441.5,175L337,70.5L70.2,337.4z M0.6,499.8c-2.3,9.3,2.3,13.9,11.6,11.6L151.4,465L47,360.6
                         L0.6,499.8z M487.9,24.1c-46.3-46.4-92.8-11.6-92.8-11.6c-7.6,5.8-34.8,34.8-34.8,34.8l104.4,104.4c0,0,28.9-27.2,34.8-34.8
@@ -275,7 +306,6 @@ PROGRAMMER: Mary Kemner
                     </svg>
                     Create Post
                 </button>
-                <button type="button" id="createPostButton" class="hidden border border-gray-600 rounded-lg px-2 bg-gray-200 cursor-pointer ml-1">Create Post</button>
             </div>
 
             <div id="postsContainer" class="w-full flex flex-col items-center"></div>
@@ -322,13 +352,5 @@ PROGRAMMER: Mary Kemner
 
     <script src="/static/homePage.js"></script>
     <script src="/static/feed.js"></script>
-    <script>
-        const friendsModal = document.getElementById("friendsModal")
-        friendsModal.showModal();
-        const exitFriendsModal = document.getElementById("exitFriendsModal");
-        exitFriendsModal.addEventListener("click", () => {
-            friendsModal.close();
-        });
-    </script>
   </body>
 </html>

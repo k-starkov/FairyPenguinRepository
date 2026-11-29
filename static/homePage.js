@@ -55,6 +55,14 @@ PROGRAMMER: Mary Kemner
             when user does not have a saved profile picture.
             Updates number of friend requests in requests button.
 
+PROGRAMMER: Mary Kemner
+28NOV2026:  In friends modal, added functionality to friends and requests
+            tab/buttons to show respectively.
+
+PROGRAMMER: Mary Kemner
+29NOV2026:  Added functionality to open and close friends and create post
+            modals when clicking on their respective buttons.
+
 *************************************************************/
 document.addEventListener("DOMContentLoaded", async function() {
     let userID = localStorage.getItem("loggedInUserId");
@@ -279,6 +287,31 @@ function updateRequestCount(count) {
         friendRequestCount.textContent = `(${count})`;
     }
 }
+
+document.addEventListener("DOMContentLoaded", () => {
+    const friendsTabBtn = document.getElementById("friendsTabBtn");
+    const requestsTabBtn = document.getElementById("requestsTabBtn");
+    const friendsView = document.getElementById("friendsTab");
+    const requestsView = document.getElementById("requestsTab");
+
+    if (friendsTabBtn && requestsTabBtn) {
+        // Switch to Friends view
+        friendsTabBtn.addEventListener("click", () => {
+            friendsTabBtn.setAttribute("aria-pressed", "true");
+            requestsTabBtn.setAttribute("aria-pressed", "false");
+            friendsView.classList.remove("hidden");
+            requestsView.classList.add("hidden");
+        });
+
+        // Switch to Requests view
+        requestsTabBtn.addEventListener("click", () => {
+            requestsTabBtn.setAttribute("aria-pressed", "true");
+            friendsTabBtn.setAttribute("aria-pressed", "false");
+            requestsView.classList.remove("hidden");
+            friendsView.classList.add("hidden");
+        });
+    }
+});
 
 /* Load incoming friend requests */
 async function loadFriendRequests() {
@@ -632,4 +665,15 @@ if (status === "friends") {
     }
 });
 
+});
+
+const friendsModal = document.getElementById("friendsModal");
+const exitFriendsModal = document.getElementById("exitFriendsModal");
+exitFriendsModal.addEventListener("click", () => {
+    friendsModal.close();
+});
+const createPostModal = document.getElementById("createPostModal");
+const exitPostModal = document.getElementById("exitPostModal");
+exitPostModal.addEventListener("click", () => {
+    createPostModal.close();
 });
