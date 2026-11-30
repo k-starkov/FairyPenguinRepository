@@ -39,6 +39,18 @@ PROGRAMMER: Andrew Ngo
 PROGRAMMER: Rishi Kathram
 22NOV2026:  Added a three-dot options menu to the chat header.
             Added a Delete Chat option to the three-dot menu.
+
+PROGRAMMER: Andrew Ngo
+28NOV2026:  Changed UI Layout to be more consistent with homepage (Header, Nav Bar, etc.)
+            Changed Delete (Full) Chat to Delete Message 
+            Added a new message button to the friends list to start a new conversation with a friend.
+            Added time and date stamps to messages
+            Added modal for friends and settings button
+            Implemented light and dark mode color schemes
+
+PROGRAMMER: Andrew Ngo
+29NOV2026:  Added alternative color scheme
+            
 ---------------------------------------------------------------------->
 
 <!DOCTYPE html>
@@ -51,6 +63,11 @@ PROGRAMMER: Rishi Kathram
 
     <style type="text/tailwindcss">
         @custom-variant dark (&:where(.dark, .dark *));
+        /* "desk" = anything that is not a touch phone/tablet, no matter how small the window is */
+        @custom-variant desk (@media not all and (pointer: coarse));
+        /* "forest" = the forest green color scheme (Settings puts data-scheme="forest" on <html>).
+           A color that changes in forest has a forest: copy next to it, like  from-[#14B8A6] forest:from-[#10B981]  */
+        @custom-variant forest (&:where([data-scheme="forest"], [data-scheme="forest"] *));
 
         @media (min-height: 700px) {
             html {
@@ -58,8 +75,8 @@ PROGRAMMER: Rishi Kathram
             }
         }
 
-        /* phone layout, only one panel shows at a time */
-        @media (max-width: 720px) {
+        /* phone layout (touch devices only), only one panel shows at a time */
+        @media (pointer: coarse) {
             #app[data-view="list"] #chatPanel { display: none; }
             #app[data-view="chat"] #friendsPanel,
             #app[data-view="chat"] #mainNav { display: none; }
@@ -80,9 +97,19 @@ PROGRAMMER: Rishi Kathram
                 padding: 12px 14px;
                 background-image: linear-gradient(135deg, #ffffff, #E3F8F4);
             }
+        html[data-scheme="forest"] #friendsList > button {
+                border: 1px solid #E6E2D6;
+                border-radius: 18px;
+                padding: 12px 14px;
+                background-image: linear-gradient(135deg, #ffffff, #E8F8EF);
+            }
             .dark #friendsList > button {
                 border-color: #374151;
                 background-image: linear-gradient(135deg, #1F2937, #10303A);
+            }
+        html[data-scheme="forest"].dark #friendsList > button {
+                border-color: #2A4A3F;
+                background-image: linear-gradient(135deg, #1C3029, #17342B);
             }
         }
 
@@ -91,9 +118,9 @@ PROGRAMMER: Rishi Kathram
         #chatPanel:has(#selectedFriend:empty) #composer {
             display: none;
         }
-        #chatPanel:has(#selectedFriend:empty) #inbox::after {
+        #chatPanel:has(#selectedFriend:empty) #inbox::before {
             content: "Start a Conversation";
-            margin: auto;
+            margin: auto auto 0;
             text-align: center;
             font-weight: 700;
             font-size: clamp(18px, 2vw, 30px);
@@ -102,16 +129,51 @@ PROGRAMMER: Rishi Kathram
             background-clip: text;
             color: transparent;
         }
-        .dark #chatPanel:has(#selectedFriend:empty) #inbox::after {
+        html[data-scheme="forest"] #chatPanel:has(#selectedFriend:empty) #inbox::before {
+            content: "Start a Conversation";
+            margin: auto auto 0;
+            text-align: center;
+            font-weight: 700;
+            font-size: clamp(18px, 2vw, 30px);
+            background-image: linear-gradient(90deg, #047857, #059669, #10B981);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .dark #chatPanel:has(#selectedFriend:empty) #inbox::before {
             background-image: linear-gradient(90deg, #14B8A6, #5EEAD4, #9CF6E6);
+        }
+        html[data-scheme="forest"].dark #chatPanel:has(#selectedFriend:empty) #inbox::before {
+            background-image: linear-gradient(90deg, #10B981, #6EE7B7, #A7F3D0);
+        }
+        #chatPanel:has(#selectedFriend:empty) #inbox::after {
+            content: "Pick a friend from the list to start chatting";
+            margin: 0 auto auto;
+            text-align: center;
+            font-weight: 500;
+            font-size: clamp(13px, 1.2vw, 17px);
+            color: #6B7280;
+        }
+        .dark #chatPanel:has(#selectedFriend:empty) #inbox::after {
+            color: #9CA3AF;
         }
 
         #chatPanel:has(#selectedFriend:empty) {
             background-image: linear-gradient(160deg, #ffffff 0%, #D5F6F0 55%, #9CF6E6 100%);
         }
+        html[data-scheme="forest"] #chatPanel:has(#selectedFriend:empty) {
+            background-image: linear-gradient(160deg, #ffffff 0%, #D7F5E4 55%, #A7F3D0 100%);
+        }
         .dark #chatPanel:has(#selectedFriend:empty) {
             background-image: linear-gradient(160deg, #1F2937 0%, #10303A 55%, #0D5F63 100%);
         }
+        html[data-scheme="forest"].dark #chatPanel:has(#selectedFriend:empty) {
+            background-image: linear-gradient(160deg, #1C3029 0%, #17342B 55%, #0F5A45 100%);
+        }
+
+        /* the chat that is open in the friends list: in dark mode use the same white text as the sent message bubbles */
+        .dark #friendsList button.friend-active { color: #FFFFFF; }
+        .dark #friendsList button.friend-active .friend-sub { color: rgba(255, 255, 255, 0.85); }
 
         /* shows up when the list has no friends in it */
         #friendsList:empty::before {
@@ -124,18 +186,42 @@ PROGRAMMER: Rishi Kathram
             width: fit-content;
             margin: 0 auto;
         }
+        html[data-scheme="forest"] #friendsList:empty::before {
+            content: "No Current Friends";
+            padding: 14px;
+            background-image: linear-gradient(90deg, #047857, #10B981);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            width: fit-content;
+            margin: 0 auto;
+        }
         .dark #friendsList:empty::before {
             background-image: linear-gradient(90deg, #14B8A6, #9CF6E6);
+        }
+        html[data-scheme="forest"].dark #friendsList:empty::before {
+            background-image: linear-gradient(90deg, #10B981, #A7F3D0);
         }
     </style>
 
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script>
-        document.documentElement.classList.remove("dark");
+        // use the saved theme right away so there is no flash of the wrong colors (same key and values as loadTheme in MessageSystem.js)
+        try {
+            var savedTheme = JSON.parse(localStorage.getItem("vibenest-theme"));
+
+            if (savedTheme && (savedTheme.scheme === "graphite" || savedTheme.scheme === "forest") &&
+                (savedTheme.mode === "light" || savedTheme.mode === "dark")) {
+                document.documentElement.classList.toggle("dark", savedTheme.mode === "dark");
+                document.documentElement.dataset.scheme = savedTheme.scheme;
+            }
+        } catch (error) {
+            // nothing saved, the default theme is used
+        }
     </script>
   </head>
 
-  <body class="h-dvh overflow-hidden p-[clamp(8px,1.2vw,18px)] pt-[max(clamp(8px,1.2vw,18px),env(safe-area-inset-top))] pb-[max(clamp(8px,1.2vw,18px),env(safe-area-inset-bottom))] font-sans text-[#111827] dark:text-[#F9FAFB] bg-linear-to-br from-[#F9FAFB] via-[#E3F8F4] to-[#B7F0E6] dark:from-[#111827] dark:via-[#10242D] dark:to-[#0E3A40] transition-colors duration-200">
+  <body class="h-dvh overflow-hidden p-[clamp(8px,1.2vw,18px)] pt-[max(clamp(8px,1.2vw,18px),env(safe-area-inset-top))] pb-[max(clamp(8px,1.2vw,18px),env(safe-area-inset-bottom))] font-sans text-[#111827] dark:text-[#F9FAFB] bg-linear-to-br from-[#F9FAFB] via-[#E3F8F4] to-[#B7F0E6] dark:from-[#111827] dark:via-[#10242D] dark:to-[#0E3A40] forest:text-[#172033] dark:forest:text-[#F0FDF4] forest:from-[#FAF7F0] forest:via-[#E8F8EF] forest:to-[#B3EDD3] dark:forest:from-[#101C19] dark:forest:via-[#13241F] dark:forest:to-[#153B31]">
 
     <svg width="0" height="0" class="absolute" aria-hidden="true">
       <defs>
@@ -168,6 +254,20 @@ PROGRAMMER: Rishi Kathram
           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
           <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
         </symbol>
+        <symbol id="i-bell" viewBox="0 0 24 24">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </symbol>
+        <symbol id="i-close" viewBox="0 0 24 24">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+        <symbol id="i-logout" viewBox="0 0 24 24">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </symbol>
         <symbol id="i-send" viewBox="0 0 24 24">
           <polygon points="22 2 15 22 11 13 2 9 22 2"/>
           <line x1="22" y1="2" x2="11" y2="13"/>
@@ -175,116 +275,206 @@ PROGRAMMER: Rishi Kathram
       </defs>
     </svg>
 
-    <!-- 3 columns on desktop, data-view picks the screen on phones -->
-    <div id="app" data-view="list" class="grid h-full gap-[clamp(8px,1vw,14px)] grid-cols-1 grid-rows-[1fr_auto] min-[721px]:grid-rows-1 min-[721px]:grid-cols-[64px_clamp(230px,34vw,320px)_1fr] min-[1001px]:grid-cols-[clamp(64px,6.3vw,112px)_clamp(260px,26vw,460px)_1fr]">
+    <!-- top bar on desktop, bottom bar on phone; data-view picks the screen on phones -->
+    <div id="app" data-view="list" class="grid h-full w-full max-w-[1600px] mx-auto gap-[clamp(8px,1vw,14px)] grid-cols-1 grid-rows-[1fr_auto] desk:grid-rows-[auto_1fr] desk:grid-cols-[clamp(230px,34vw,320px)_1fr] desk:min-[1001px]:grid-cols-[clamp(260px,26vw,460px)_1fr]">
 
-      <!-- left bar on desktop, bottom bar on phone -->
-      <nav id="mainNav" aria-label="Main navigation" class="row-start-2 min-[721px]:row-start-1 min-[721px]:col-start-1 flex flex-row min-[721px]:flex-col items-center justify-around min-[721px]:justify-start gap-[clamp(8px,1.2vw,16px)] px-2.5 py-1.5 min-[721px]:px-0 min-[721px]:py-[clamp(10px,1.6vw,22px)] rounded-[clamp(18px,2vw,30px)] bg-linear-to-b from-[#0D9488] via-[#14B8A6] to-[#5EEAD4] dark:from-[#111827] dark:via-[#0D9488] dark:to-[#5EEAD4] border border-[#0D9488]/40 dark:border-[#374151] transition-colors duration-200">
-        <a href="/home" title="Back to Homepage" class="hidden min-[721px]:block mb-[clamp(6px,1.5vw,24px)] font-black leading-none text-[clamp(34px,4.4vw,70px)] text-[#F9FAFB] dark:text-[#5EEAD4] transition-colors duration-200">V</a>
-
-        <a href="/home" aria-label="Back to Homepage" class="flex flex-col items-center justify-center gap-0.5 shrink-0 h-14 min-w-[4.25rem] px-3 rounded-2xl text-2xl min-[721px]:grid min-[721px]:place-items-center min-[721px]:gap-0 min-[721px]:size-[clamp(42px,4.6vw,82px)] min-[721px]:min-w-0 min-[721px]:p-0 min-[721px]:text-[clamp(22px,2.6vw,42px)] min-[721px]:rounded-full text-[#F9FAFB] hover:bg-white/15 transition-colors duration-200">
-          <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-home"/></svg>
-          <span class="text-xs font-semibold leading-none min-[721px]:hidden">Home</span>
+      <!-- nav bar -->
+      <nav id="mainNav" aria-label="Main navigation" class="row-start-2 desk:row-start-1 col-span-full flex items-center gap-[clamp(6px,1vw,16px)] desk:gap-[clamp(8px,1.2vw,20px)] px-[clamp(8px,1.2vw,20px)] py-[clamp(6px,0.9vw,12px)] rounded-[clamp(18px,2vw,30px)] bg-linear-to-r from-[#0D9488] via-[#14B8A6] to-[#5EEAD4] dark:from-[#111827] dark:via-[#0D9488] dark:to-[#5EEAD4] border border-[#0D9488]/40 dark:border-[#374151] forest:from-[#059669] forest:via-[#10B981] forest:to-[#6EE7B7] dark:forest:from-[#101C19] dark:forest:via-[#059669] dark:forest:to-[#6EE7B7] forest:border-[#059669]/40 dark:forest:border-[#2A4A3F]">
+        <div class="hidden desk:flex desk:flex-1 min-w-0 items-center overflow-hidden pl-[clamp(10px,1.6vw,26px)] desk:max-[790px]:invisible">
+          <div class="flex items-center gap-[clamp(8px,0.9vw,14px)] [filter:drop-shadow(0_2px_8px_rgba(7,78,72,0.45))] forest:[filter:drop-shadow(0_2px_8px_rgba(4,60,40,0.45))]">
+            <span class="bg-linear-to-r from-[#F9FAFB] to-[#9CF6E6] bg-clip-text text-transparent truncate pr-1 font-black italic tracking-tighter leading-none text-[clamp(14px,min(2.7vw,calc((100vw_-_660px)_/_9)),50px)] forest:from-[#FAF7F0] forest:to-[#A7F3D0]">VibeNest</span>
+          </div>
+        </div>
+        <a href="/home" aria-label="Home" class="flex flex-col desk:flex-row flex-1 desk:flex-none items-center justify-center gap-0.5 desk:gap-2 min-w-0 h-14 desk:h-[clamp(46px,4vw,60px)] px-1 desk:px-[clamp(14px,1.6vw,26px)] rounded-2xl desk:rounded-full text-2xl desk:text-[clamp(14px,1.3vw,20px)] font-semibold text-[#F9FAFB] bg-[#0B6F67]/35 hover:bg-[#0B6F67]/50 cursor-pointer forest:text-[#FAF7F0] forest:bg-[#047857]/35 forest:hover:bg-[#047857]/50">
+          <svg class="size-[1em] desk:size-[1.3em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-home"/></svg>
+          <span class="text-xs leading-none desk:text-[clamp(14px,1.3vw,20px)] desk:max-[640px]:hidden">Home</span>
         </a>
-        <button type="button" aria-label="Messages" class="flex flex-col items-center justify-center gap-0.5 shrink-0 h-14 min-w-[4.25rem] px-3 rounded-2xl text-2xl min-[721px]:grid min-[721px]:place-items-center min-[721px]:gap-0 min-[721px]:size-[clamp(42px,4.6vw,82px)] min-[721px]:min-w-0 min-[721px]:p-0 min-[721px]:text-[clamp(22px,2.6vw,42px)] min-[721px]:rounded-[22%] bg-linear-to-br from-[#9CF6E6] to-[#5EEAD4] text-[#111827] shadow-md transition-colors duration-200 cursor-pointer">
-          <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-chat"/></svg>
-          <span class="text-xs font-semibold leading-none min-[721px]:hidden">Messages</span>
+        <button type="button" aria-label="Messages" class="flex flex-col desk:flex-row flex-1 desk:flex-none items-center justify-center gap-0.5 desk:gap-2 min-w-0 h-14 desk:h-[clamp(46px,4vw,60px)] px-1 desk:px-[clamp(14px,1.6vw,26px)] rounded-2xl desk:rounded-full text-2xl desk:text-[clamp(14px,1.3vw,20px)] font-semibold bg-linear-to-br from-[#9CF6E6] to-[#5EEAD4] text-[#111827] shadow-md cursor-pointer forest:from-[#A7F3D0] forest:to-[#6EE7B7] forest:text-[#172033]">
+          <svg class="size-[1em] desk:size-[1.3em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-chat"/></svg>
+          <span class="text-xs leading-none desk:text-[clamp(14px,1.3vw,20px)] desk:max-[640px]:hidden">Messages</span>
         </button>
-        <button type="button" aria-label="Friends" class="flex flex-col items-center justify-center gap-0.5 shrink-0 h-14 min-w-[4.25rem] px-3 rounded-2xl text-2xl min-[721px]:grid min-[721px]:place-items-center min-[721px]:gap-0 min-[721px]:size-[clamp(42px,4.6vw,82px)] min-[721px]:min-w-0 min-[721px]:p-0 min-[721px]:text-[clamp(22px,2.6vw,42px)] min-[721px]:rounded-full text-[#F9FAFB] hover:bg-white/15 transition-colors duration-200 cursor-pointer">
-          <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-users"/></svg>
-          <span class="text-xs font-semibold leading-none min-[721px]:hidden">Friends</span>
+        <button id="friendsNavButton" type="button" aria-label="Friends" class="flex flex-col desk:flex-row flex-1 desk:flex-none items-center justify-center gap-0.5 desk:gap-2 min-w-0 h-14 desk:h-[clamp(46px,4vw,60px)] px-1 desk:px-[clamp(14px,1.6vw,26px)] rounded-2xl desk:rounded-full text-2xl desk:text-[clamp(14px,1.3vw,20px)] font-semibold text-[#F9FAFB] bg-[#0B6F67]/35 hover:bg-[#0B6F67]/50 cursor-pointer forest:text-[#FAF7F0] forest:bg-[#047857]/35 forest:hover:bg-[#047857]/50">
+          <svg class="size-[1em] desk:size-[1.3em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-users"/></svg>
+          <span class="text-xs leading-none desk:text-[clamp(14px,1.3vw,20px)] desk:max-[640px]:hidden">Friends</span>
         </button>
-        <button type="button" aria-label="Settings" class="flex flex-col items-center justify-center gap-0.5 shrink-0 h-14 min-w-[4.25rem] px-3 rounded-2xl text-2xl min-[721px]:grid min-[721px]:place-items-center min-[721px]:gap-0 min-[721px]:size-[clamp(42px,4.6vw,82px)] min-[721px]:min-w-0 min-[721px]:p-0 min-[721px]:text-[clamp(22px,2.6vw,42px)] min-[721px]:rounded-full text-[#F9FAFB] hover:bg-white/15 transition-colors duration-200 cursor-pointer">
-          <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-gear"/></svg>
-          <span class="text-xs font-semibold leading-none min-[721px]:hidden">Settings</span>
+        <button id="settingsNavButton" type="button" aria-label="Settings" class="flex flex-col desk:flex-row flex-1 desk:flex-none items-center justify-center gap-0.5 desk:gap-2 min-w-0 h-14 desk:h-[clamp(46px,4vw,60px)] px-1 desk:px-[clamp(14px,1.6vw,26px)] rounded-2xl desk:rounded-full text-2xl desk:text-[clamp(14px,1.3vw,20px)] font-semibold text-[#F9FAFB] bg-[#0B6F67]/35 hover:bg-[#0B6F67]/50 cursor-pointer forest:text-[#FAF7F0] forest:bg-[#047857]/35 forest:hover:bg-[#047857]/50">
+          <svg class="size-[1em] desk:size-[1.3em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-gear"/></svg>
+          <span class="text-xs leading-none desk:text-[clamp(14px,1.3vw,20px)] desk:max-[640px]:hidden">Settings</span>
         </button>
+
+        <div class="flex items-center gap-[clamp(8px,1vw,16px)] desk:flex-1 desk:justify-end">
+          <span class="hidden desk:block h-8 w-px bg-white/40" aria-hidden="true"></span>
+          <button type="button" aria-label="Notifications" class="grid place-items-center shrink-0 size-[clamp(46px,4vw,60px)] rounded-full text-[clamp(20px,2vw,30px)] text-[#F9FAFB] bg-[#0B6F67]/35 hover:bg-[#0B6F67]/50 cursor-pointer forest:text-[#FAF7F0] forest:bg-[#047857]/35 forest:hover:bg-[#047857]/50">
+            <svg class="size-[1.3em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-bell"/></svg>
+          </button>
+        </div>
       </nav>
 
       <!-- friends list (this is the messages screen on phone) -->
-      <aside id="friendsPanel" class="flex row-start-1 min-[721px]:col-start-2 flex-col gap-2.5 min-h-0 overflow-hidden p-[clamp(10px,1.4vw,20px)] rounded-[clamp(18px,2vw,30px)] bg-linear-160 from-white via-[#E3F8F4] to-[#C6F4EC] dark:from-[#1F2937] dark:via-[#10303A] dark:to-[#0D5F63] border border-[#E5E7EB] dark:border-[#374151] transition-colors duration-200">
-        <div class="flex items-center justify-between min-[721px]:hidden">
-          <h1 class="text-3xl font-bold text-transparent bg-clip-text bg-linear-to-r from-[#0B6F67] to-[#14B8A6] dark:from-[#14B8A6] dark:to-[#9CF6E6]">Messages</h1>
-          <button id="newMessageButton" type="button" aria-label="Find a friend to message" class="grid place-items-center size-12 rounded-2xl border border-[#0D9488]/50 bg-[#5EEAD4]/30 dark:bg-[#0D9488]/30 text-[#0D9488] dark:text-[#5EEAD4] text-2xl cursor-pointer">
+      <aside id="friendsPanel" class="flex row-start-1 desk:row-start-2 col-start-1 flex-col gap-2.5 min-h-0 overflow-hidden p-[clamp(10px,1.4vw,20px)] rounded-[clamp(18px,2vw,30px)] bg-linear-160 from-white via-[#E3F8F4] to-[#C6F4EC] dark:from-[#1F2937] dark:via-[#10303A] dark:to-[#0D5F63] border border-[#E5E7EB] dark:border-[#374151] forest:via-[#E8F8EF] forest:to-[#C4F1DC] dark:forest:from-[#1C3029] dark:forest:via-[#17342B] dark:forest:to-[#0F5A45] forest:border-[#E6E2D6] dark:forest:border-[#2A4A3F]">
+        <div class="flex items-center justify-between">
+          <h1 class="text-3xl font-bold text-transparent bg-clip-text bg-linear-to-r from-[#0B6F67] to-[#14B8A6] dark:from-[#14B8A6] dark:to-[#9CF6E6] forest:from-[#047857] forest:to-[#10B981] dark:forest:from-[#10B981] dark:forest:to-[#A7F3D0]">Messages</h1>
+          <button id="newMessageButton" type="button" aria-label="Find a friend to message" class="grid place-items-center size-12 rounded-2xl border border-[#0D9488]/50 bg-[#5EEAD4]/30 dark:bg-[#0D9488]/30 text-[#0D9488] dark:text-[#5EEAD4] text-2xl cursor-pointer forest:border-[#059669]/50 forest:bg-[#6EE7B7]/30 dark:forest:bg-[#059669]/30 forest:text-[#059669] dark:forest:text-[#6EE7B7]">
             <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-edit"/></svg>
           </button>
         </div>
 
-        <label class="flex items-center gap-3 shrink-0 h-[clamp(44px,4.6vw,66px)] px-[clamp(14px,1.6vw,24px)] rounded-full bg-linear-to-r from-[#F1F5F9] to-[#D5F6F0] dark:from-[#111827] dark:to-[#10303A] border border-[#E5E7EB] dark:border-[#374151] text-[#111827] dark:text-[#F9FAFB] transition-colors duration-200">
+        <label class="flex items-center gap-3 shrink-0 h-[clamp(44px,4.6vw,66px)] px-[clamp(14px,1.6vw,24px)] rounded-full bg-linear-to-r from-[#F1F5F9] to-[#D5F6F0] dark:from-[#111827] dark:to-[#10303A] border border-[#E5E7EB] dark:border-[#374151] text-[#111827] dark:text-[#F9FAFB] forest:from-[#F1EFE8] forest:to-[#D7F5E4] dark:forest:from-[#101C19] dark:forest:to-[#17342B] forest:border-[#E6E2D6] dark:forest:border-[#2A4A3F] forest:text-[#172033] dark:forest:text-[#F0FDF4]">
           <svg class="size-[clamp(20px,2vw,32px)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg>
-          <input id="friendSearch" type="text" placeholder="Search for friends..." class="flex-1 min-w-0 bg-transparent outline-none text-base min-[721px]:text-[clamp(15px,1.35vw,21px)] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF]">
+          <input id="friendSearch" type="text" placeholder="Search for friends..." class="flex-1 min-w-0 bg-transparent outline-none text-base desk:text-[clamp(15px,1.35vw,21px)] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF]">
         </label>
 
-        <div id="friendsList" class="flex-1 overflow-y-auto flex flex-col gap-1 text-center font-bold text-[clamp(14px,1.3vw,20px)] text-[#6B7280] dark:text-[#9CA3AF] transition-colors duration-200"></div>
+        <div id="friendsList" class="flex-1 overflow-y-auto flex flex-col gap-1 text-center font-bold text-[clamp(14px,1.3vw,20px)] text-[#6B7280] dark:text-[#9CA3AF]"></div>
       </aside>
 
       <!-- chat side -->
-      <main id="chatPanel" class="row-start-1 min-[721px]:col-start-3 flex flex-col min-h-0 overflow-hidden rounded-[clamp(18px,2vw,30px)] bg-linear-160 from-white via-[#E3F8F4] to-[#C6F4EC] dark:from-[#1F2937] dark:via-[#10303A] dark:to-[#0D5F63] border border-[#E5E7EB] dark:border-[#374151] transition-colors duration-200">
+      <main id="chatPanel" class="row-start-1 desk:row-start-2 desk:col-start-2 flex flex-col min-h-0 overflow-hidden rounded-[clamp(18px,2vw,30px)] bg-linear-160 from-white via-[#E3F8F4] to-[#C6F4EC] dark:from-[#1F2937] dark:via-[#10303A] dark:to-[#0D5F63] border border-[#E5E7EB] dark:border-[#374151] forest:via-[#E8F8EF] forest:to-[#C4F1DC] dark:forest:from-[#1C3029] dark:forest:via-[#17342B] dark:forest:to-[#0F5A45] forest:border-[#E6E2D6] dark:forest:border-[#2A4A3F]">
 
-        <header id="chatHeader" class="flex items-center gap-[clamp(10px,1.2vw,18px)] shrink-0 px-[clamp(12px,1.6vw,24px)] py-[clamp(10px,1.4vw,20px)] bg-linear-to-r from-[#5EEAD4]/30 to-transparent dark:from-[#0D9488]/30 border-b-2 border-[#0D9488]/50 dark:border-[#0D9488] transition-colors duration-200">
-          <button id="backButton" type="button" aria-label="Back to messages" class="min-[721px]:hidden grid place-items-center shrink-0 size-10 -ml-1 rounded-full text-3xl text-[#0D9488] dark:text-[#5EEAD4] cursor-pointer">
+        <header id="chatHeader" class="flex items-center gap-[clamp(10px,1.2vw,18px)] shrink-0 px-[clamp(12px,1.6vw,24px)] py-[clamp(10px,1.4vw,20px)] bg-linear-to-r from-[#5EEAD4]/30 to-transparent dark:from-[#0D9488]/30 border-b-2 border-[#0D9488]/50 dark:border-[#0D9488] forest:from-[#6EE7B7]/30 dark:forest:from-[#059669]/30 forest:border-[#059669]/50 dark:forest:border-[#059669]">
+          <button id="backButton" type="button" aria-label="Back to messages" class="desk:hidden grid place-items-center shrink-0 size-10 -ml-1 rounded-full text-3xl text-[#0D9488] dark:text-[#5EEAD4] cursor-pointer forest:text-[#059669] dark:forest:text-[#6EE7B7]">
             <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-back"/></svg>
           </button>
-          <div class="relative shrink-0 size-[clamp(48px,5.4vw,88px)] rounded-full bg-[#E5E7EB] dark:bg-[#374151]">
+          <div class="relative shrink-0 size-[clamp(40px,3.8vw,56px)] rounded-full bg-[#E5E7EB] dark:bg-[#374151] forest:bg-[#E6E2D6] dark:forest:bg-[#2A4A3F]">
             <img id="selectedFriendPfp" alt="" class="size-full rounded-full object-cover [&:not([src])]:invisible [&[src='']]:invisible">
           </div>
-          <h3 id="selectedFriend" class="flex-1 min-w-0 truncate font-bold text-transparent bg-clip-text bg-linear-to-r from-[#0B6F67] to-[#14B8A6] dark:from-[#14B8A6] dark:to-[#9CF6E6] text-[clamp(20px,2.2vw,34px)]"></h3>
-
-<!-- Three-dot chat menu -->
-<div class="relative shrink-0">
-    <button
-        id="chatMenuButton"
-        type="button"
-        aria-label="Chat options"
-        aria-expanded="false"
-        class="px-3 py-2 text-2xl font-bold text-[#0B6F67] dark:text-[#9CF6E6] cursor-pointer"
-    >
-        &#8942;
-    </button>
-
-    <!-- Delete option -->
-    <div
-        id="chatMenuDropdown"
-        class="hidden absolute right-0 top-full z-50 mt-1 min-w-[110px] rounded-lg border border-gray-300 bg-white p-1 shadow-lg dark:bg-[#1F2937] dark:border-gray-600"
-    >
-        <button
-            id="deleteChatButton"
-            type="button"
-            class="w-full rounded-md px-3 py-2 text-left text-sm text-gray-800 hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700 cursor-pointer"
-        >
-            Delete
-        </button>
-    </div>
-</div>
+          <div class="flex-1 min-w-0">
+            <h3 id="selectedFriend" class="truncate font-bold leading-tight text-[#111827] dark:text-[#F9FAFB] text-[clamp(17px,1.6vw,24px)] forest:text-[#172033] dark:forest:text-[#F0FDF4]"></h3>
+            <p class="truncate text-[clamp(12px,1vw,15px)] text-[#6B7280] dark:text-[#9CA3AF]">Direct message</p>
+          </div>
 
         </header>
 
         <div id="inbox" class="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3.5 px-[clamp(12px,1.8vw,28px)] py-[clamp(14px,2vw,30px)]"></div>
 
-        <div id="composer" class="flex items-center gap-[clamp(8px,1vw,14px)] shrink-0 p-[clamp(10px,1.2vw,18px)] border-t border-[#E5E7EB] dark:border-[#374151] transition-colors duration-200">
-          <button id="attachImageBtn" aria-label="Attach image" class="grid place-items-center shrink-0 size-[clamp(40px,4.2vw,66px)] rounded-full bg-linear-to-r from-[#F1F5F9] to-[#D5F6F0] dark:from-[#111827] dark:to-[#10303A] text-[#111827] dark:text-[#F9FAFB] text-[clamp(20px,2vw,30px)] transition-colors duration-200 cursor-pointer">
+        <div id="composer" class="flex items-center gap-[clamp(8px,1vw,14px)] shrink-0 p-[clamp(10px,1.2vw,18px)] border-t border-[#E5E7EB] dark:border-[#374151] forest:border-[#E6E2D6] dark:forest:border-[#2A4A3F]">
           <input
                 type="file"
                 id="messageImageInput"
                 accept="image/png,image/jpeg"
                 class="hidden"
->  
+          >
+          <button id="attachImageBtn" aria-label="Attach image" class="grid place-items-center shrink-0 size-[clamp(40px,4.2vw,66px)] rounded-full bg-linear-to-r from-[#F1F5F9] to-[#D5F6F0] dark:from-[#111827] dark:to-[#10303A] text-[#111827] dark:text-[#F9FAFB] text-[clamp(20px,2vw,30px)] cursor-pointer forest:from-[#F1EFE8] forest:to-[#D7F5E4] dark:forest:from-[#101C19] dark:forest:to-[#17342B] forest:text-[#172033] dark:forest:text-[#F0FDF4]">
             <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-image"/></svg>
           </button>
 
           <input
             type="text"
             id="messageInput"
-            placeholder="Text Message.."
+            placeholder="Text Message..."
             maxlength="5000"
-            class="flex-1 min-w-0 h-[clamp(44px,4.6vw,66px)] px-[clamp(16px,1.8vw,28px)] rounded-full outline-none font-semibold text-base min-[721px]:text-[clamp(15px,1.5vw,23px)] text-[#111827] dark:text-[#F9FAFB] bg-linear-to-r from-[#F1F5F9] to-[#D5F6F0] dark:from-[#111827] dark:to-[#10303A] border border-[#E5E7EB] dark:border-[#374151] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF] focus:border-[#0D9488] transition-colors duration-200"
+            class="flex-1 min-w-0 h-[clamp(44px,4.6vw,66px)] px-[clamp(16px,1.8vw,28px)] rounded-full outline-none font-semibold text-base desk:text-[clamp(15px,1.5vw,23px)] text-[#111827] dark:text-[#F9FAFB] bg-linear-to-r from-[#F1F5F9] to-[#D5F6F0] dark:from-[#111827] dark:to-[#10303A] border border-[#E5E7EB] dark:border-[#374151] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF] focus:border-[#0D9488] forest:text-[#172033] dark:forest:text-[#F0FDF4] forest:from-[#F1EFE8] forest:to-[#D7F5E4] dark:forest:from-[#101C19] dark:forest:to-[#17342B] forest:border-[#E6E2D6] dark:forest:border-[#2A4A3F] forest:focus:border-[#059669]"
           >
 
-          <button type="button" onclick="sendMessage()" aria-label="Send" class="grid place-items-center shrink-0 size-[clamp(44px,4.6vw,70px)] rounded-full bg-linear-to-br from-[#14B8A6] to-[#0D9488] dark:from-[#5EEAD4] dark:to-[#14B8A6] text-white dark:text-[#111827] shadow-md text-[clamp(20px,2.1vw,32px)] transition-colors duration-200 cursor-pointer">
+          <button type="button" onclick="sendMessage()" aria-label="Send" class="grid place-items-center shrink-0 size-[clamp(44px,4.6vw,70px)] rounded-full bg-linear-to-br from-[#14B8A6] to-[#0D9488] dark:from-[#5EEAD4] dark:to-[#14B8A6] text-white dark:text-[#111827] shadow-md text-[clamp(20px,2.1vw,32px)] cursor-pointer forest:from-[#10B981] forest:to-[#059669] dark:forest:from-[#6EE7B7] dark:forest:to-[#10B981] dark:forest:text-[#101C19]">
             <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-send"/></svg>
           </button>
         </div>
       </main>
 
+    </div>
+
+    <!-- Friends popup (opened from the Friends button in the nav bar) -->
+    <div id="friendsModal" class="hidden fixed inset-0 z-[60] items-center justify-center bg-black/40 p-4">
+        <div role="dialog" aria-modal="true" aria-labelledby="friendsModalTitle" class="flex max-h-[88dvh] w-full max-w-[560px] flex-col rounded-3xl border border-[#0D9488]/40 bg-linear-160 from-white via-[#E3F8F4] to-[#C6F4EC] p-[clamp(16px,1.6vw,24px)] text-[#111827] shadow-xl dark:border-[#374151] dark:from-[#1F2937] dark:via-[#10303A] dark:to-[#0D5F63] dark:text-[#F9FAFB] forest:border-[#059669]/40 forest:via-[#E8F8EF] forest:to-[#C4F1DC] forest:text-[#172033] dark:forest:border-[#2A4A3F] dark:forest:from-[#1C3029] dark:forest:via-[#17342B] dark:forest:to-[#0F5A45] dark:forest:text-[#F0FDF4]">
+            <div class="flex items-center justify-between gap-3 pb-3">
+                <div class="flex items-center gap-3 text-[#0D9488] dark:text-[#5EEAD4] text-3xl forest:text-[#059669] dark:forest:text-[#6EE7B7]">
+                    <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-users"/></svg>
+                    <h2 id="friendsModalTitle" class="text-2xl font-bold text-[#111827] dark:text-[#F9FAFB] forest:text-[#172033] dark:forest:text-[#F0FDF4]">Friends</h2>
+                </div>
+                <button id="closeFriendsModal" type="button" aria-label="Close" class="grid place-items-center size-10 shrink-0 rounded-full text-2xl text-[#6B7280] hover:bg-[#5EEAD4]/30 dark:text-[#9CA3AF] dark:hover:bg-[#0D9488]/30 cursor-pointer forest:hover:bg-[#6EE7B7]/30 dark:forest:hover:bg-[#059669]/30"><svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-close"/></svg></button>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <button id="friendsTab" type="button" class="flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 font-semibold cursor-pointer">
+                    <span class="text-xl"><svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-users"/></svg></span>Friends
+                </button>
+                <button id="requestsTab" type="button" class="flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 font-semibold cursor-pointer">
+                    <span class="text-xl"><svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-bell"/></svg></span>Requests<span id="requestsCount"></span>
+                </button>
+            </div>
+            <label class="mt-3 flex h-12 shrink-0 items-center gap-3 rounded-xl border border-[#E5E7EB] bg-linear-to-r from-[#F1F5F9] to-[#D5F6F0] px-4 dark:border-[#374151] dark:from-[#111827] dark:to-[#10303A] forest:border-[#E6E2D6] forest:from-[#F1EFE8] forest:to-[#D7F5E4] dark:forest:border-[#2A4A3F] dark:forest:from-[#101C19] dark:forest:to-[#17342B]">
+                <span class="text-xl shrink-0"><svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"/></svg></span>
+                <input id="friendsModalSearch" type="text" placeholder="Search for friends..." class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF]">
+            </label>
+            <div id="friendsModalList" class="mt-2 min-h-[8rem] flex-1 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- Settings popup (opened from the Settings button in the nav bar) -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-[60] items-center justify-center bg-black/40 p-4">
+        <div role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" class="flex max-h-[88dvh] w-full max-w-[560px] flex-col rounded-3xl border border-[#0D9488]/40 bg-linear-160 from-white via-[#E3F8F4] to-[#C6F4EC] p-[clamp(16px,1.6vw,24px)] text-[#111827] shadow-xl dark:border-[#374151] dark:from-[#1F2937] dark:via-[#10303A] dark:to-[#0D5F63] dark:text-[#F9FAFB] overflow-y-auto forest:border-[#059669]/40 forest:via-[#E8F8EF] forest:to-[#C4F1DC] forest:text-[#172033] dark:forest:border-[#2A4A3F] dark:forest:from-[#1C3029] dark:forest:via-[#17342B] dark:forest:to-[#0F5A45] dark:forest:text-[#F0FDF4]">
+            <div class="flex items-center justify-between gap-3 border-b border-[#0D9488]/25 pb-3 dark:border-[#374151] forest:border-[#059669]/25 dark:forest:border-[#2A4A3F]">
+                <div class="flex items-center gap-3 text-[#0D9488] dark:text-[#5EEAD4] text-3xl forest:text-[#059669] dark:forest:text-[#6EE7B7]">
+                    <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-gear"/></svg>
+                    <h2 id="settingsModalTitle" class="text-2xl font-bold text-[#111827] dark:text-[#F9FAFB] forest:text-[#172033] dark:forest:text-[#F0FDF4]">Settings</h2>
+                </div>
+                <button id="closeSettingsModal" type="button" aria-label="Close" class="grid place-items-center size-10 shrink-0 rounded-full text-2xl text-[#6B7280] hover:bg-[#5EEAD4]/30 dark:text-[#9CA3AF] dark:hover:bg-[#0D9488]/30 cursor-pointer forest:hover:bg-[#6EE7B7]/30 dark:forest:hover:bg-[#059669]/30"><svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-close"/></svg></button>
+            </div>
+            <h3 class="mt-4 text-xl font-semibold">Color Scheme</h3>
+            <div class="mt-3 flex flex-col gap-4">
+            <div data-scheme-card="graphite" class="relative cursor-pointer rounded-2xl border-2 border-[#0D9488]/25 p-4 forest:border-[#059669]/25">
+                <span data-check class="hidden absolute -top-2.5 -right-2.5 size-7 place-items-center rounded-full bg-[#14B8A6] text-white text-lg forest:bg-[#10B981]" aria-hidden="true"><svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></span>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="flex gap-1.5"><span class="size-6 rounded-full border border-black/10" style="background:#111827"></span><span class="size-6 rounded-full border border-black/10" style="background:#0D5F63"></span><span class="size-6 rounded-full border border-black/10" style="background:#14B8A6"></span><span class="size-6 rounded-full border border-black/10" style="background:#F9FAFB"></span></div>
+                        <p class="mt-2 text-lg font-semibold">Graphite + Aurora Teal</p>
+                        <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Modern and sleek</p>
+                    </div>
+                    <div class="flex shrink-0 gap-2">
+                        <button type="button" data-mode="light" class="rounded-xl border border-[#0D9488]/30 bg-[#5EEAD4]/20 px-4 py-2 text-sm font-semibold cursor-pointer forest:border-[#059669]/30 forest:bg-[#6EE7B7]/20">Light</button>
+                        <button type="button" data-mode="dark" class="rounded-xl border border-[#0D9488]/30 bg-[#5EEAD4]/20 px-4 py-2 text-sm font-semibold cursor-pointer forest:border-[#059669]/30 forest:bg-[#6EE7B7]/20">Dark</button>
+                    </div>
+                </div>
+            </div>
+            <div data-scheme-card="forest" class="relative cursor-pointer rounded-2xl border-2 border-[#0D9488]/25 p-4 forest:border-[#059669]/25">
+                <span data-check class="hidden absolute -top-2.5 -right-2.5 size-7 place-items-center rounded-full bg-[#14B8A6] text-white text-lg forest:bg-[#10B981]" aria-hidden="true"><svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></span>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="flex gap-1.5"><span class="size-6 rounded-full border border-black/10" style="background:#101C19"></span><span class="size-6 rounded-full border border-black/10" style="background:#1C3029"></span><span class="size-6 rounded-full border border-black/10" style="background:#10B981"></span><span class="size-6 rounded-full border border-black/10" style="background:#F0FDF4"></span></div>
+                        <p class="mt-2 text-lg font-semibold">Graphite + Forest Green</p>
+                        <p class="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Calm and natural</p>
+                    </div>
+                    <div class="flex shrink-0 gap-2">
+                        <button type="button" data-mode="light" class="rounded-xl border border-[#0D9488]/30 bg-[#5EEAD4]/20 px-4 py-2 text-sm font-semibold cursor-pointer forest:border-[#059669]/30 forest:bg-[#6EE7B7]/20">Light</button>
+                        <button type="button" data-mode="dark" class="rounded-xl border border-[#0D9488]/30 bg-[#5EEAD4]/20 px-4 py-2 text-sm font-semibold cursor-pointer forest:border-[#059669]/30 forest:bg-[#6EE7B7]/20">Dark</button>
+                    </div>
+                </div>
+            </div>
+            </div>
+            <div class="mt-5 border-t border-[#0D9488]/25 pt-5 dark:border-[#374151] forest:border-[#059669]/25 dark:forest:border-[#2A4A3F]">
+                <button id="logoutButton" type="button" class="flex w-full items-center justify-center gap-3 rounded-2xl border border-red-500/70 bg-red-500/10 px-4 py-3 text-lg font-semibold text-red-600 hover:bg-red-500/20 dark:text-red-400 cursor-pointer">
+                    <span class="text-2xl"><svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-logout"/></svg></span>Log out
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- right click (desktop) / hold (phone) menu for deleting your own message -->
+    <div id="messageMenu" class="hidden fixed z-50 min-w-[110px] rounded-lg border border-gray-300 bg-white p-1 shadow-lg dark:bg-[#1F2937] dark:border-gray-600 dark:forest:bg-[#1C3029]">
+        <button id="deleteMessageButton" type="button" class="w-full rounded-md px-3 py-2 text-left text-sm text-gray-800 hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700 cursor-pointer">Delete</button>
+    </div>
+
+    <!-- pick a friend to start a new conversation with (desktop) -->
+    <div id="newChat" class="hidden fixed inset-0 z-[60] items-center justify-center bg-black/40 p-4">
+        <div role="dialog" aria-modal="true" aria-labelledby="newChatTitle" class="flex max-h-[80dvh] w-full max-w-sm flex-col rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-xl dark:bg-[#1F2937] dark:border-[#374151] forest:border-[#E6E2D6] dark:forest:bg-[#1C3029] dark:forest:border-[#2A4A3F]">
+            <div class="flex items-center justify-between">
+                <h2 id="newChatTitle" class="text-lg font-bold text-[#111827] dark:text-[#F9FAFB] forest:text-[#172033] dark:forest:text-[#F0FDF4]">New message</h2>
+                <button id="closeNewChatButton" type="button" aria-label="Close" class="grid place-items-center size-8 rounded-full text-xl text-[#6B7280] hover:bg-[#F1F5F9] dark:hover:bg-[#111827] cursor-pointer forest:hover:bg-[#F1EFE8] dark:forest:hover:bg-[#101C19]">&times;</button>
+            </div>
+            <input id="newChatSearch" type="text" placeholder="Search for friends..." class="mt-3 h-11 shrink-0 px-4 rounded-full outline-none font-semibold text-[#111827] dark:text-[#F9FAFB] bg-linear-to-r from-[#F1F5F9] to-[#D5F6F0] dark:from-[#111827] dark:to-[#10303A] border border-[#E5E7EB] dark:border-[#374151] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF] focus:border-[#0D9488] forest:text-[#172033] dark:forest:text-[#F0FDF4] forest:from-[#F1EFE8] forest:to-[#D7F5E4] dark:forest:from-[#101C19] dark:forest:to-[#17342B] forest:border-[#E6E2D6] dark:forest:border-[#2A4A3F] forest:focus:border-[#059669]">
+            <div id="newChatList" class="mt-3 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- "are you sure" box shown before a message is deleted -->
+    <div id="deleteConfirm" class="hidden fixed inset-0 z-[60] items-center justify-center bg-black/40 p-4">
+        <div role="dialog" aria-modal="true" aria-labelledby="deleteConfirmTitle" class="w-full max-w-sm rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-xl dark:bg-[#1F2937] dark:border-[#374151] forest:border-[#E6E2D6] dark:forest:bg-[#1C3029] dark:forest:border-[#2A4A3F]">
+            <h2 id="deleteConfirmTitle" class="text-lg font-bold text-[#111827] dark:text-[#F9FAFB] forest:text-[#172033] dark:forest:text-[#F0FDF4]">Delete this message?</h2>
+            <p class="mt-1 text-sm text-[#6B7280] dark:text-[#9CA3AF]">Are you sure? This action cannot be undone.</p>
+            <div class="mt-5 flex justify-end gap-2">
+                <button id="cancelDeleteButton" type="button" class="rounded-full px-4 py-2 text-sm font-semibold text-[#111827] bg-[#F1F5F9] hover:bg-[#E5E7EB] dark:bg-[#111827] dark:text-[#F9FAFB] cursor-pointer forest:text-[#172033] forest:bg-[#F1EFE8] forest:hover:bg-[#E6E2D6] dark:forest:bg-[#101C19] dark:forest:text-[#F0FDF4]">Cancel</button>
+                <button id="confirmDeleteButton" type="button" class="rounded-full px-4 py-2 text-sm font-semibold text-white bg-linear-to-br from-[#14B8A6] to-[#0D9488] cursor-pointer forest:from-[#10B981] forest:to-[#059669]">Delete</button>
+            </div>
+        </div>
     </div>
 
     <!-- sendMessage() and the rest of the logic lives in this file -->
