@@ -50,7 +50,10 @@ PROGRAMMER: Andrew Ngo
 
 PROGRAMMER: Andrew Ngo
 29NOV2026:  Added alternative color scheme
-            
+
+PROGRAMMER: Andrew Ngo
+01DEC2026:  Allow Logout to Work 
+            Fixed Delete Message functionality and intuitiveness
 ---------------------------------------------------------------------->
 
 <!DOCTYPE html>
@@ -174,6 +177,16 @@ PROGRAMMER: Andrew Ngo
         /* the chat that is open in the friends list: in dark mode use the same white text as the sent message bubbles */
         .dark #friendsList button.friend-active { color: #FFFFFF; }
         .dark #friendsList button.friend-active .friend-sub { color: rgba(255, 255, 255, 0.85); }
+
+
+        /* your own messages: clickable/deletable hint on desktop (outline + pointer on hover). phones keep the hold gesture */
+        @media not all and (pointer: coarse) {
+            .my-bubble { cursor: pointer; }
+            .my-bubble:hover { box-shadow: 0 0 0 2px #0D9488; }
+            html[data-scheme="forest"] .my-bubble:hover { box-shadow: 0 0 0 2px #059669; }
+            .dark .my-bubble:hover { box-shadow: 0 0 0 2px #5EEAD4; }
+            html[data-scheme="forest"].dark .my-bubble:hover { box-shadow: 0 0 0 2px #6EE7B7; }
+        }
 
         /* shows up when the list has no friends in it */
         #friendsList:empty::before {
@@ -303,10 +316,6 @@ PROGRAMMER: Andrew Ngo
         </button>
 
         <div class="flex items-center gap-[clamp(8px,1vw,16px)] desk:flex-1 desk:justify-end">
-          <span class="hidden desk:block h-8 w-px bg-white/40" aria-hidden="true"></span>
-          <button type="button" aria-label="Notifications" class="grid place-items-center shrink-0 size-[clamp(46px,4vw,60px)] rounded-full text-[clamp(20px,2vw,30px)] text-[#F9FAFB] bg-[#0B6F67]/35 hover:bg-[#0B6F67]/50 cursor-pointer forest:text-[#FAF7F0] forest:bg-[#047857]/35 forest:hover:bg-[#047857]/50">
-            <svg class="size-[1.3em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-bell"/></svg>
-          </button>
         </div>
       </nav>
 

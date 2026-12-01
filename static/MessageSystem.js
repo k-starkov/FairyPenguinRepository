@@ -108,7 +108,16 @@ function makePicture(person, name, sizeClass) {
 }
 
 function personName(person) {
-    return ((person.given_name || "") + " " + (person.surname || "")).trim();
+    if (!person) {
+        return "";
+    }
+
+    let first = person.given_name || person.givenName || person.first_name || person.firstName || "";
+    let last = person.surname || person.last_name || person.lastName || person.family_name || person.familyName || "";
+    let full = (first + " " + last).trim();
+
+    return full || person.name || person.full_name || person.fullName || person.display_name || person.displayName || person.username ||
+        (typeof person.email === "string" ? person.email.split("@")[0] : "");
 }
 
 // only friends you already have messages with show in the list.
@@ -145,8 +154,9 @@ function applyFriendFilter() {
     }
 
     if (note) {
-        note.textContent = search ? "No friends found." : "No conversations yet. Search for a friend to start one.";
-        note.style.display = shown === 0 ? "" : "none";
+        // no conversations yet: show nothing. only say something when a search finds nobody
+        note.textContent = search ? "No friends found." : "";
+        note.style.display = (shown === 0 && search) ? "" : "none";
     }
 }
 
@@ -187,7 +197,63 @@ function makeDateDivider(value) {
     return divider;
 }
 
+// messages you delete are remembered, so they stay gone after a reload.
+// a message is identified by its id when the server sends one, otherwise by who/when/what.
+let deletedCache = null;
+
+function deletedStoreKey() {
+    return "vibenest-deleted-" + (currentUserID === null ? "guest" : currentUserID);
+}
+
+function deletedSet() {
+    let storeKey = deletedStoreKey();
+
+    if (!deletedCache || deletedCache.storeKey !== storeKey) {
+        let list = [];
+
+        try {
+            list = JSON.parse(localStorage.getItem(storeKey)) || [];
+        } catch (error) {
+            // nothing saved yet
+        }
+
+        deletedCache = { storeKey: storeKey, keys: new Set(list) };
+    }
+
+    return deletedCache.keys;
+}
+
+function messageKey(data) {
+    let id = data.messageID !== undefined ? data.messageID : (data.message_id !== undefined ? data.message_id : data.id);
+
+    if (id !== undefined && id !== null) {
+        return "id:" + id;
+    }
+
+    let when = data.timestamp || data.created_at || data.sentAt || "";
+    let time = new Date(when).getTime();
+
+    return ["msg", data.senderID, data.receiverID, isNaN(time) ? String(when) : time, data.content || "", data.mediaURL || ""].join("|");
+}
+
+function rememberDeleted(key) {
+    let keys = deletedSet();
+    keys.add(key);
+
+    try {
+        localStorage.setItem(deletedStoreKey(), JSON.stringify(Array.from(keys)));
+    } catch (error) {
+        // storage can be unavailable, the message will only stay gone until the next reload
+    }
+}
+
 function addMessage(data) {
+    let key = messageKey(data);
+
+    if (deletedSet().has(key)) {
+        return;
+    }
+
     let inbox = document.getElementById("inbox");
     let sentByMe = data.senderID === currentUserID;
 
@@ -198,6 +264,7 @@ function addMessage(data) {
     });
 
     let row = document.createElement("div");
+    row.dataset.msgKey = key;
     row.className = MSG_ROW + (sentByMe ? MSG_ROW_SENT : "");
 
     let column = document.createElement("div");
@@ -235,6 +302,9 @@ if (data.mediaURL) {
     bubble.appendChild(image);
 }
     if (sentByMe) {
+        row.classList.add("msg-row-sent");
+        bubble.classList.add("my-bubble");
+        bubble.title = "Click to delete";
         enableMessageDelete(bubble, row);
     }
     column.appendChild(bubble);
@@ -260,6 +330,7 @@ if (data.mediaURL) {
 
     if (activeButton) {
         activeButton.dataset.started = "true";
+        setFriendPreview(activeButton, data.content || (data.mediaURL ? "Photo" : ""), when);
     }
 
     let day = when ? dayKey(when) : null;
@@ -290,6 +361,12 @@ async function loadCurrentUser() {
         }
 
         let user = await response.json();
+
+        // some servers wrap the user, like { user: { ... } }
+        if (user && user.user && typeof user.user === "object") {
+            user = user.user;
+        }
+
         currentUser = user;
         currentUserID = user.userID;
 
@@ -334,6 +411,7 @@ async function loadFriends() {
 
             let topLine = document.createElement("div");
             topLine.className = "flex items-center justify-between gap-2";
+            topLine.dataset.top = "true";
 
             let name = document.createElement("div");
             name.className = FRIEND_NAME;
@@ -349,6 +427,7 @@ async function loadFriends() {
             if (lastTime) {
                 let time = document.createElement("span");
                 time.className = FRIEND_TIME;
+                time.dataset.time = "true";
                 time.textContent = formatWhen(lastTime);
                 topLine.appendChild(time);
             }
@@ -358,9 +437,11 @@ async function loadFriends() {
             if (lastMessage || unread) {
                 let bottomLine = document.createElement("div");
                 bottomLine.className = "flex items-center justify-between gap-2";
+                bottomLine.dataset.bottom = "true";
 
                 let preview = document.createElement("span");
                 preview.className = FRIEND_PREVIEW;
+                preview.dataset.preview = "true";
                 preview.textContent = lastMessage || "";
                 bottomLine.appendChild(preview);
 
@@ -387,10 +468,107 @@ async function loadFriends() {
 
         applyFriendFilter();
 
+        // find out which friends you already have messages with (the friends route may not say)
+        findConversations();
+
     } catch (error) {
         console.error("Error loading friends:", error);
         friendsList.textContent = "Could not load friends.";
     }
+}
+
+// sets the last-message line and time on a friend row, creating them if the row did not have any yet
+function setFriendPreview(button, text, when) {
+    let details = button.children[1];
+
+    if (!details) {
+        return;
+    }
+
+    if (when) {
+        let time = details.querySelector("[data-time]");
+
+        if (!time) {
+            time = document.createElement("span");
+            time.className = FRIEND_TIME;
+            time.dataset.time = "true";
+            details.querySelector("[data-top]").appendChild(time);
+        }
+
+        time.textContent = formatWhen(when);
+    }
+
+    let bottom = details.querySelector("[data-bottom]");
+
+    if (!bottom) {
+        bottom = document.createElement("div");
+        bottom.className = "flex items-center justify-between gap-2";
+        bottom.dataset.bottom = "true";
+        details.appendChild(bottom);
+    }
+
+    let preview = bottom.querySelector("[data-preview]");
+
+    if (!preview) {
+        preview = document.createElement("span");
+        preview.className = FRIEND_PREVIEW;
+        preview.dataset.preview = "true";
+        bottom.insertBefore(preview, bottom.firstChild);
+    }
+
+    preview.textContent = text;
+}
+
+// every friend is in the list, but only the ones you have messages with are shown.
+// this asks the server for each friend's messages, marks the ones that have any, and puts the newest chats on top.
+async function findConversations() {
+    let friendsList = document.getElementById("friendsList");
+    let buttons = Array.from(friendsList.querySelectorAll("button"));
+
+    await Promise.all(buttons.map(async function(button) {
+        try {
+            let response = await fetch("/api/messages/" + button.dataset.userid);
+
+            if (!response.ok) {
+                return;
+            }
+
+            let messages = await response.json();
+
+            if (Array.isArray(messages)) {
+                messages = messages.filter(function(message) { return !deletedSet().has(messageKey(message)); });
+            }
+
+            if (!Array.isArray(messages) || messages.length === 0) {
+                return;
+            }
+
+            let last = messages[messages.length - 1];
+            let when = last.timestamp || last.created_at || last.sentAt;
+            let time = new Date(when).getTime();
+
+            button.dataset.started = "true";
+            button.dataset.lastTime = isNaN(time) ? "0" : String(time);
+            setFriendPreview(button, last.content || (last.mediaURL ? "Photo" : ""), when);
+        } catch (error) {
+            console.error("Could not check messages for friend " + button.dataset.userid + ":", error);
+        }
+    }));
+
+    let started = buttons.filter(function(button) { return button.dataset.started === "true"; });
+    let notStarted = buttons.filter(function(button) { return button.dataset.started !== "true"; });
+
+    started.sort(function(a, b) {
+        return Number(b.dataset.lastTime || 0) - Number(a.dataset.lastTime || 0);
+    });
+
+    let note = document.getElementById("friendsNote");
+
+    started.concat(notStarted).forEach(function(button) {
+        friendsList.insertBefore(button, note);
+    });
+
+    applyFriendFilter();
 }
 
 function highlightFriend(userID) {
@@ -446,6 +624,11 @@ async function selectFriend(userID, friendName, friend) {
         }
 
         messages.forEach(addMessage);
+
+        // every message here was deleted by you
+        if (document.getElementById("inbox").children.length === 0) {
+            showNote("No messages yet.");
+        }
 
     } catch (error) {
         console.error("Could not load messages:", error);
@@ -561,8 +744,7 @@ document.getElementById("newMessageButton").addEventListener("click", function()
     }
 });
 
-loadCurrentUser();
-loadFriends();
+loadCurrentUser().then(loadFriends);
 // will Open the image picker when the attachment button is clicked
 const attachImageBtn = document.getElementById("attachImageBtn");
 const messageImageInput = document.getElementById("messageImageInput");
@@ -672,6 +854,19 @@ function enableMessageDelete(bubble, row) {
         openMessageMenu(row, event.clientX, event.clientY);
     });
 
+    // desktop: a normal click on your own message opens the same Delete menu (not while selecting text)
+    bubble.addEventListener("click", function(event) {
+        if (window.matchMedia("(pointer: coarse)").matches) {
+            return;
+        }
+
+        if (window.getSelection().toString()) {
+            return;
+        }
+
+        openMessageMenu(row, event.clientX, event.clientY);
+    });
+
     // phone: hold for half a second
     bubble.addEventListener("touchstart", function(event) {
         let touch = event.touches[0];
@@ -726,6 +921,10 @@ deleteMessageButton.addEventListener("click", function() {
 
 document.getElementById("confirmDeleteButton").addEventListener("click", function() {
     if (pendingDelete) {
+        if (pendingDelete.dataset.msgKey) {
+            rememberDeleted(pendingDelete.dataset.msgKey);
+        }
+
         // if this was the only message under a date line, remove that date line too
         let before = pendingDelete.previousElementSibling;
         let after = pendingDelete.nextElementSibling;
@@ -1047,6 +1246,27 @@ settingsModal.querySelectorAll("[data-scheme-card]").forEach(function(card) {
 
 document.getElementById("settingsNavButton").addEventListener("click", openSettingsModal);
 document.getElementById("closeSettingsModal").addEventListener("click", closeSettingsModal);
+
+// Log out: end the session on the server, forget the saved user id, and go to the login page
+const LOGIN_URL = "/login"; // change this if your login page is at a different address
+
+document.getElementById("logoutButton").addEventListener("click", async function() {
+    try {
+        // the server needs a logout route that clears the login session (ignored if it does not exist yet)
+        await fetch("/user/logout", { method: "POST" });
+    } catch (error) {
+        // server unreachable, still log out on this device
+    }
+
+    try {
+        localStorage.removeItem("loggedInUserId");
+    } catch (error) {
+        // storage can be unavailable
+    }
+
+    socket.close();
+    window.location.href = LOGIN_URL;
+});
 
 settingsModal.addEventListener("click", function(event) {
     if (event.target === settingsModal) {
