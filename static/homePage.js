@@ -74,6 +74,8 @@ PROGRAMMER: Mary Kemner
             Added clear button to clear text content and image/video when
             creating a post.
 
+2DEC2026:   Removed message button next to friends in friends list.
+
 *************************************************************/
 document.addEventListener("DOMContentLoaded", async function() {
     let userID = localStorage.getItem("loggedInUserId");
@@ -605,14 +607,6 @@ async function loadFriends() {
             const actions = document.createElement("div");
             actions.className = "list-actions";
 
-            const messageButton = document.createElement("button");
-            messageButton.type = "button";
-            messageButton.textContent = "Message";
-            messageButton.className = "list-btn list-btn-primary";
-            messageButton.onclick = function() {
-                window.location.href = `/messages?friend=${encodeURIComponent(friend.friendID)}`;
-            };
-
             const removeButton = document.createElement("button");
             removeButton.type = "button";
             removeButton.textContent = "Remove";
@@ -621,7 +615,6 @@ async function loadFriends() {
                 removeFriend(friend.friendID);
             };
 
-            actions.appendChild(messageButton);
             actions.appendChild(removeButton);
 
             item.appendChild(createAvatar(friend, friend.friendID));
