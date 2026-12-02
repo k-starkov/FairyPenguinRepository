@@ -24,6 +24,9 @@ const FRIEND_BADGE =
     "shrink-0 min-w-6 h-6 px-1.5 rounded-full grid place-items-center text-xs font-bold " +
     "bg-[#0D9488] text-white dark:bg-[#5EEAD4] dark:text-[#111827] forest:bg-[#059669] dark:forest:bg-[#6EE7B7] dark:forest:text-[#101C19]";
 
+// thin ring around real profile pictures (initials pictures already draw their own circle), same colors as the initials
+const PFP_RING = ["ring-[1.5px]", "ring-[#115E59]", "dark:ring-[#5EEAD4]", "forest:ring-[#047857]", "dark:forest:ring-[#6EE7B7]"];
+
 const MSG_ROW = "flex items-start gap-[clamp(10px,1vw,16px)]";
 const MSG_ROW_SENT = " flex-row-reverse";
 const MSG_COL = "flex flex-col gap-1.5 max-w-[min(82%,640px)]";
@@ -35,20 +38,39 @@ const BUBBLE_RECEIVED =
     "from-[#EEF2F8] to-[#DFE7F3] text-[#111827] dark:from-white/10 dark:to-white/5 dark:text-[#F9FAFB] forest:from-[#F2F0E8] forest:to-[#E7E4D9] forest:text-[#172033] dark:forest:text-[#F0FDF4] dark:forest:from-white/10 dark:forest:to-white/5";
 const BUBBLE_SENT =
     "from-[#7FF3DF] to-[#4FE3CB] text-[#111827] dark:from-[#14B8A6] dark:to-[#0D9488] dark:text-white forest:from-[#A7F3D0] forest:to-[#6EE7B7] forest:text-[#172033] dark:forest:from-[#10B981] dark:forest:to-[#059669] dark:forest:text-white";
+const MSG_DOTS =
+    "absolute -top-3 right-1 z-10 grid place-items-center size-7 rounded-lg border border-[#E5E7EB] bg-white text-lg font-bold leading-none text-[#374151] shadow-sm " +
+    "hover:bg-[#F1F5F9] dark:bg-[#1F2937] dark:border-[#374151] dark:text-[#F9FAFB] dark:hover:bg-[#111827] cursor-pointer " +
+    "forest:border-[#E6E2D6] forest:hover:bg-[#F1EFE8] dark:forest:bg-[#1C3029] dark:forest:border-[#2A4A3F] dark:forest:hover:bg-[#101C19] " +
+    "desk:opacity-0 desk:group-hover:opacity-100 desk:focus-visible:opacity-100";
 const STAMP = "px-2 text-[clamp(12px,1.1vw,17px)] text-[#6B7280] dark:text-[#9CA3AF]";
 const NOTE = "m-auto text-center font-semibold text-[#6B7280] dark:text-[#9CA3AF]";
 const DATE_DIVIDER = "flex items-center gap-3 text-[clamp(12px,1.1vw,17px)] font-semibold text-[#6B7280] dark:text-[#9CA3AF]";
 const DATE_LINE = "flex-1 h-px bg-[#6B7280]/30 dark:bg-[#9CA3AF]/30";
 
+// colors of the initials picture, same idea as the homepage (teal circle with teal letters), one per scheme and mode
+function initialsColor() {
+    let root = document.documentElement;
+    let forest = root.dataset.scheme === "forest";
+    let dark = root.classList.contains("dark");
+
+    if (forest) {
+        return dark ? "#6EE7B7" : "#047857";
+    }
+
+    return dark ? "#5EEAD4" : "#115E59";
+}
+
 function getPictureURL(person, name) {
-    let forest = document.documentElement.dataset.scheme === "forest";
     let url = person && (person.pfp || person.profile_picture || person.profilePicture);
 
     if (url) {
-        return url;
+        // the server saves pictures as ./profile_pictures/..., the homepage serves them from /profile/pictures/...
+        return url.replace("./profile_pictures/", "/profile/pictures/");
     }
 
-    let initials = name
+    // no picture: first letters of the first and last name, like the homepage
+    let initials = (name || "")
         .split(" ")
         .filter(Boolean)
         .map(function(word) { return word[0]; })
@@ -57,15 +79,35 @@ function getPictureURL(person, name) {
         .toUpperCase()
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
+        .replace(/>/g, "&gt;") || "U";
+
+    let color = initialsColor();
 
     let svg =
         "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>" +
-        "<rect width='100' height='100' fill='" + (forest ? "#6EE7B7" : "#5EEAD4") + "'/>" +
+        "<circle cx='50' cy='50' r='49' fill='none' stroke='" + color + "' stroke-width='2'/>" +
         "<text x='50' y='50' dy='.35em' text-anchor='middle' font-family='sans-serif' " +
-        "font-size='38' font-weight='700' fill='" + (forest ? "#101C19" : "#111827") + "'>" + initials + "</text></svg>";
+        "font-size='38' font-weight='700' fill='" + color + "'>" + initials + "</text></svg>";
 
     return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+}
+
+// the current-user and friends routes may not send the picture, so ask the profile route (the one the homepage uses)
+async function addPicture(person) {
+    if (!person || person.userID === undefined || "pfp" in person || "profile_picture" in person || "profilePicture" in person) {
+        return;
+    }
+
+    try {
+        let response = await fetch("/profile/" + person.userID);
+
+        if (response.ok) {
+            let profile = await response.json();
+            person.profile_picture = profile.profile_picture || null;
+        }
+    } catch (error) {
+        console.error("Could not load picture for " + person.userID + ":", error);
+    }
 }
 
 function formatWhen(value) {
@@ -86,11 +128,15 @@ function showScreen(view) {
 function setPicture(img, person, name) {
     img.src = getPictureURL(person, name);
 
-    if (person && (person.pfp || person.profile_picture || person.profilePicture)) {
+    let hasPicture = !!(person && (person.pfp || person.profile_picture || person.profilePicture));
+
+    if (hasPicture) {
         delete img.dataset.initials;
     } else {
         img.dataset.initials = name;
     }
+
+    PFP_RING.forEach(function(name) { img.classList.toggle(name, hasPicture); });
 }
 
 function refreshInitialPictures() {
@@ -266,6 +312,7 @@ function addMessage(data) {
     let row = document.createElement("div");
     row.dataset.msgKey = key;
     row.className = MSG_ROW + (sentByMe ? MSG_ROW_SENT : "");
+    row.dataset.copyText = data.content || "";
 
     let column = document.createElement("div");
     column.className = MSG_COL + (sentByMe ? MSG_COL_SENT : "");
@@ -304,12 +351,26 @@ if (data.mediaURL) {
     if (sentByMe) {
         row.classList.add("msg-row-sent");
         bubble.classList.add("my-bubble");
-        bubble.title = "Click to delete";
+        bubble.title = "Right click for options";
+        bubble.classList.add("min-w-0");
         enableMessageDelete(bubble, row);
+
+        // three dots in the top right corner of your own message (shows on hover on desktop): same menu as right click
+        let line = document.createElement("div");
+        line.className = "group relative max-w-full";
+        line.appendChild(bubble);
+        line.appendChild(makeMessageDots(row));
+        column.appendChild(line);
+    } else {
+        column.appendChild(bubble);
     }
-    column.appendChild(bubble);
 
     let when = data.timestamp || data.created_at || data.sentAt;
+
+    // remembered on the row so the friends list can show the newest message that is left after a delete
+    row.dataset.preview = data.content || (data.mediaURL ? "Photo" : "");
+    row.dataset.when = when || "";
+
     if (when) {
         let stamp = document.createElement("div");
         stamp.className = STAMP;
@@ -370,6 +431,8 @@ async function loadCurrentUser() {
         currentUser = user;
         currentUserID = user.userID;
 
+        await addPicture(currentUser);
+
         console.log("Logged-in user:", currentUserID);
     } catch (error) {
         console.error("Could not load current user:", error);
@@ -394,6 +457,8 @@ async function loadFriends() {
         if (!Array.isArray(friends) || friends.length === 0) {
             return;
         }
+
+        await Promise.all(friends.map(addPicture));
 
         allFriends = friends;
 
@@ -744,7 +809,9 @@ document.getElementById("newMessageButton").addEventListener("click", function()
     }
 });
 
-loadCurrentUser().then(loadFriends);
+loadCurrentUser().then(loadFriends).then(loadFriendRequests);
+// new requests show up on their own, like on the homepage
+setInterval(loadFriendRequests, 3000);
 // will Open the image picker when the attachment button is clicked
 const attachImageBtn = document.getElementById("attachImageBtn");
 const messageImageInput = document.getElementById("messageImageInput");
@@ -816,13 +883,26 @@ if (selectedFriendID === Number(uploadedMessage.receiverID)) {
 /* Delete my own messages: right click on desktop, hold on phone. Removes it from this screen only. */
 const messageMenu = document.getElementById("messageMenu");
 const deleteMessageButton = document.getElementById("deleteMessageButton");
+const copyMessageButton = document.getElementById("copyMessageButton");
 let messageToDelete = null;
 let menuOpenedAt = 0;
+let menuDots = null;
 
 function openMessageMenu(row, x, y) {
+    closeMessageMenu();
     messageToDelete = row;
     menuOpenedAt = Date.now();
     messageMenu.classList.remove("hidden");
+
+    // an image with no text has nothing to copy
+    copyMessageButton.classList.toggle("hidden", !row.dataset.copyText);
+
+    // keep the three dots showing while its menu is open
+    menuDots = row.querySelector("[data-msg-dots]");
+
+    if (menuDots) {
+        menuDots.style.opacity = "1";
+    }
 
     let left = Math.min(x, window.innerWidth - messageMenu.offsetWidth - 8);
     let top = Math.min(y, window.innerHeight - messageMenu.offsetHeight - 8);
@@ -833,7 +913,69 @@ function openMessageMenu(row, x, y) {
 function closeMessageMenu() {
     messageMenu.classList.add("hidden");
     messageToDelete = null;
+
+    if (menuDots) {
+        menuDots.style.opacity = "";
+        menuDots = null;
+    }
 }
+
+function makeMessageDots(row) {
+    let dots = document.createElement("button");
+    dots.type = "button";
+    dots.className = MSG_DOTS;
+    dots.dataset.msgDots = "true";
+    dots.setAttribute("aria-label", "Message options");
+    dots.textContent = "\u22EE";
+
+    dots.addEventListener("click", function() {
+        // clicking the dots of the message that already has its menu open closes it
+        if (messageToDelete === row && !messageMenu.classList.contains("hidden")) {
+            closeMessageMenu();
+            return;
+        }
+
+        let box = dots.getBoundingClientRect();
+        openMessageMenu(row, box.left, box.bottom + 4);
+    });
+
+    return dots;
+}
+
+function copyTextFallback(text) {
+    let box = document.createElement("textarea");
+    box.value = text;
+    box.style.position = "fixed";
+    box.style.opacity = "0";
+    document.body.appendChild(box);
+    box.select();
+
+    try {
+        document.execCommand("copy");
+    } catch (error) {
+        console.error("Could not copy:", error);
+    }
+
+    box.remove();
+}
+
+function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(function() { copyTextFallback(text); });
+    } else {
+        copyTextFallback(text);
+    }
+}
+
+copyMessageButton.addEventListener("click", function() {
+    let text = messageToDelete ? messageToDelete.dataset.copyText : "";
+
+    closeMessageMenu();
+
+    if (text) {
+        copyText(text);
+    }
+});
 
 function enableMessageDelete(bubble, row) {
     let holdTimer = null;
@@ -851,19 +993,6 @@ function enableMessageDelete(bubble, row) {
     // desktop: right click
     bubble.addEventListener("contextmenu", function(event) {
         event.preventDefault();
-        openMessageMenu(row, event.clientX, event.clientY);
-    });
-
-    // desktop: a normal click on your own message opens the same Delete menu (not while selecting text)
-    bubble.addEventListener("click", function(event) {
-        if (window.matchMedia("(pointer: coarse)").matches) {
-            return;
-        }
-
-        if (window.getSelection().toString()) {
-            return;
-        }
-
         openMessageMenu(row, event.clientX, event.clientY);
     });
 
@@ -919,6 +1048,49 @@ deleteMessageButton.addEventListener("click", function() {
     }
 });
 
+// after a delete: the friends list shows the newest message that is left, and a chat with no messages left leaves the list
+function refreshChatPreview() {
+    let inbox = document.getElementById("inbox");
+    let rows = inbox.querySelectorAll("[data-msg-key]");
+    let button = document.querySelector('#friendsList button[data-userid="' + selectedFriendID + '"]');
+
+    if (rows.length > 0) {
+        if (button) {
+            let last = rows[rows.length - 1];
+            let time = new Date(last.dataset.when).getTime();
+
+            button.dataset.lastTime = isNaN(time) ? "0" : String(time);
+            setFriendPreview(button, last.dataset.preview, last.dataset.when);
+        }
+
+        return;
+    }
+
+    // no messages left: take the chat out of the list and go back to the empty screen
+    if (button) {
+        button.dataset.started = "false";
+        button.dataset.lastTime = "0";
+
+        let time = button.querySelector("[data-time]");
+        let bottom = button.querySelector("[data-bottom]");
+
+        if (time) {
+            time.remove();
+        }
+
+        if (bottom) {
+            bottom.remove();
+        }
+    }
+
+    selectedFriendID = null;
+    document.getElementById("selectedFriend").textContent = "";
+    inbox.innerHTML = "";
+    showScreen("list");
+    highlightFriend(null);
+    applyFriendFilter();
+}
+
 document.getElementById("confirmDeleteButton").addEventListener("click", function() {
     if (pendingDelete) {
         if (pendingDelete.dataset.msgKey) {
@@ -935,11 +1107,7 @@ document.getElementById("confirmDeleteButton").addEventListener("click", functio
 
         pendingDelete.remove();
 
-        let inbox = document.getElementById("inbox");
-
-        if (inbox.children.length === 0) {
-            showNote("No messages yet.");
-        }
+        refreshChatPreview();
     }
 
     closeDeleteConfirm();
@@ -1059,14 +1227,26 @@ const TAB_IDLE = ["bg-white/40", "border-[#0D9488]/30", "forest:border-[#059669]
 const MESSAGE_BUTTON =
     "shrink-0 rounded-xl border border-[#0D9488]/40 bg-[#5EEAD4]/30 px-4 py-2 text-sm font-semibold forest:border-[#059669]/40 forest:bg-[#6EE7B7]/30 " +
     "text-[#0B6F67] hover:bg-[#5EEAD4]/50 dark:text-[#9CF6E6] dark:bg-[#0D9488]/30 dark:hover:bg-[#0D9488]/50 cursor-pointer forest:text-[#047857] forest:hover:bg-[#6EE7B7]/50 dark:forest:text-[#A7F3D0] dark:forest:bg-[#059669]/30 dark:forest:hover:bg-[#059669]/50";
+const DECLINE_BUTTON =
+    "shrink-0 rounded-xl border border-[#6B7280]/40 px-4 py-2 text-sm font-semibold text-[#111827] hover:bg-[#6B7280]/15 " +
+    "dark:text-[#F9FAFB] dark:border-[#9CA3AF]/40 cursor-pointer forest:text-[#172033] dark:forest:text-[#F0FDF4]";
+const REMOVE_BUTTON =
+    "shrink-0 rounded-xl border border-red-500/70 bg-red-500/10 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-500/20 " +
+    "dark:text-red-400 cursor-pointer";
+const DOTS_BUTTON =
+    "grid place-items-center size-10 shrink-0 rounded-full text-2xl font-bold text-[#6B7280] hover:bg-[#5EEAD4]/30 dark:text-[#9CA3AF] " +
+    "dark:hover:bg-[#0D9488]/30 cursor-pointer forest:hover:bg-[#6EE7B7]/30 dark:forest:hover:bg-[#059669]/30";
 const AVATAR_MODAL = "shrink-0 size-[clamp(44px,3.6vw,60px)] rounded-full object-cover";
 
 let friendsTabName = "friends";
-// friend requests are not loaded yet, this will be filled in once there is a route for them
+// the friend whose "Remove?" question is showing in the popup (null = none)
+let confirmRemoveID = null;
+// incoming friend requests (loaded from /friends/requests, the same route the homepage uses)
 let friendRequests = [];
 
 function setFriendsTab(name) {
     friendsTabName = name;
+    confirmRemoveID = null;
 
     [[friendsTab, "friends"], [requestsTab, "requests"]].forEach(function(pair) {
         let isActive = pair[1] === name;
@@ -1075,12 +1255,18 @@ function setFriendsTab(name) {
         TAB_IDLE.forEach(function(c) { pair[0].classList.toggle(c, !isActive); });
     });
 
-    friendsModalSearch.placeholder = name === "friends" ? "Search for friends..." : "Search requests...";
+    // the search bar is only for the friends list, requests have none
+    let searchBar = friendsModalSearch.parentElement;
+    searchBar.classList.toggle("hidden", name !== "friends");
+    searchBar.classList.toggle("flex", name === "friends");
+
     renderFriendsModal();
 }
 
 function renderFriendsModal() {
-    let search = friendsModalSearch.value.trim().toLowerCase();
+    closeFriendMenu();
+
+    let search = friendsTabName === "friends" ? friendsModalSearch.value.trim().toLowerCase() : "";
     let people = friendsTabName === "friends" ? allFriends : friendRequests;
     let matches = people.filter(function(person) {
         return personName(person).toLowerCase().includes(search);
@@ -1111,7 +1297,33 @@ function renderFriendsModal() {
         row.appendChild(makePicture(person, personLabel, AVATAR_MODAL));
         row.appendChild(name);
 
-        if (friendsTabName === "friends") {
+        if (friendsTabName === "friends" && String(confirmRemoveID) === String(person.userID)) {
+            // "Remove?" question for this friend
+            let cancelButton = document.createElement("button");
+            cancelButton.type = "button";
+            cancelButton.className = DECLINE_BUTTON;
+            cancelButton.textContent = "Cancel";
+
+            let confirmButton = document.createElement("button");
+            confirmButton.type = "button";
+            confirmButton.className = REMOVE_BUTTON;
+            confirmButton.textContent = "Remove";
+
+            cancelButton.onclick = function() {
+                confirmRemoveID = null;
+                renderFriendsModal();
+            };
+
+            confirmButton.onclick = function() {
+                cancelButton.disabled = true;
+                confirmButton.disabled = true;
+                removeFriend(person);
+            };
+
+            name.textContent = "Remove " + personLabel + "?";
+            row.appendChild(cancelButton);
+            row.appendChild(confirmButton);
+        } else if (friendsTabName === "friends") {
             let messageButton = document.createElement("button");
             messageButton.type = "button";
             messageButton.className = MESSAGE_BUTTON;
@@ -1122,14 +1334,188 @@ function renderFriendsModal() {
                 selectFriend(person.userID, personLabel, person);
             };
 
+            let dotsButton = document.createElement("button");
+            dotsButton.type = "button";
+            dotsButton.className = DOTS_BUTTON;
+            dotsButton.dataset.friendMenuButton = "true";
+            dotsButton.setAttribute("aria-label", "Friend options");
+            dotsButton.textContent = "\u22EE";
+
+            dotsButton.onclick = function() {
+                if (friendMenuPerson && String(friendMenuPerson.userID) === String(person.userID)) {
+                    closeFriendMenu();
+                } else {
+                    openFriendMenu(person, dotsButton);
+                }
+            };
+
             row.appendChild(messageButton);
+            row.appendChild(dotsButton);
+        } else {
+            let acceptButton = document.createElement("button");
+            acceptButton.type = "button";
+            acceptButton.className = MESSAGE_BUTTON;
+            acceptButton.textContent = "Accept";
+
+            let declineButton = document.createElement("button");
+            declineButton.type = "button";
+            declineButton.className = DECLINE_BUTTON;
+            declineButton.textContent = "Decline";
+
+            acceptButton.onclick = function() {
+                acceptButton.disabled = true;
+                declineButton.disabled = true;
+                respondToFriendRequest("accept", person.senderID);
+            };
+
+            declineButton.onclick = function() {
+                acceptButton.disabled = true;
+                declineButton.disabled = true;
+                respondToFriendRequest("decline", person.senderID);
+            };
+
+            row.appendChild(acceptButton);
+            row.appendChild(declineButton);
         }
 
         friendsModalList.appendChild(row);
     });
 }
 
+/* the three-dot menu on each friend (one shared menu, placed next to the button that opened it) */
+const friendMenu = document.createElement("div");
+friendMenu.className = "hidden fixed z-[70] min-w-[150px] rounded-lg border border-gray-300 bg-white p-1 shadow-lg dark:bg-[#1F2937] dark:border-gray-600 dark:forest:bg-[#1C3029]";
+
+const removeFriendMenuItem = document.createElement("button");
+removeFriendMenuItem.type = "button";
+removeFriendMenuItem.className = "w-full rounded-md px-3 py-2 text-left text-sm text-red-600 hover:bg-red-500/10 dark:text-red-400 cursor-pointer";
+removeFriendMenuItem.textContent = "Remove friend";
+
+friendMenu.appendChild(removeFriendMenuItem);
+document.body.appendChild(friendMenu);
+
+let friendMenuPerson = null;
+
+function openFriendMenu(person, anchor) {
+    friendMenuPerson = person;
+    friendMenu.classList.remove("hidden");
+
+    let box = anchor.getBoundingClientRect();
+    let left = box.right - friendMenu.offsetWidth;
+    let top = box.bottom + 4;
+
+    if (top + friendMenu.offsetHeight > window.innerHeight - 8) {
+        top = box.top - friendMenu.offsetHeight - 4;
+    }
+
+    friendMenu.style.left = Math.max(8, left) + "px";
+    friendMenu.style.top = Math.max(8, top) + "px";
+}
+
+function closeFriendMenu() {
+    friendMenu.classList.add("hidden");
+    friendMenuPerson = null;
+}
+
+// "Remove friend" in the menu asks "Remove <name>?" right in the row first
+removeFriendMenuItem.addEventListener("click", function() {
+    confirmRemoveID = friendMenuPerson ? friendMenuPerson.userID : null;
+    renderFriendsModal();
+});
+
+document.addEventListener("click", function(event) {
+    if (!friendMenu.contains(event.target) && !event.target.closest("[data-friend-menu-button]")) {
+        closeFriendMenu();
+    }
+});
+
+friendsModalList.addEventListener("scroll", closeFriendMenu);
+
+// removes a friend (same route the homepage uses), then refreshes the lists
+async function removeFriend(person) {
+    try {
+        let response = await fetch("/friends/remove/" + person.userID, { method: "POST" });
+
+        if (!response.ok) {
+            alert("Could not remove friend.");
+        } else {
+            allFriends = allFriends.filter(function(friend) {
+                return String(friend.userID) !== String(person.userID);
+            });
+
+            // the chat with this friend was open: go back to the empty state
+            if (String(selectedFriendID) === String(person.userID)) {
+                selectedFriendID = null;
+                document.getElementById("selectedFriend").textContent = "";
+                document.getElementById("inbox").innerHTML = "";
+                showScreen("list");
+            }
+
+            await loadFriends();
+
+            if (selectedFriendID !== null) {
+                highlightFriend(selectedFriendID);
+            }
+        }
+    } catch (error) {
+        console.error("Error removing friend:", error);
+        alert("Something went wrong.");
+    }
+
+    confirmRemoveID = null;
+    renderFriendsModal();
+}
+
+// loads incoming requests; only redraws when something changed, so the list does not flicker while it refreshes
+async function loadFriendRequests() {
+    try {
+        let response = await fetch("/friends/requests");
+
+        if (!response.ok) {
+            return;
+        }
+
+        let requests = await response.json();
+
+        if (!Array.isArray(requests) || JSON.stringify(requests) === JSON.stringify(friendRequests)) {
+            return;
+        }
+
+        friendRequests = requests;
+        renderFriendsModal();
+    } catch (error) {
+        console.error("Error loading friend requests:", error);
+    }
+}
+
+// accept or decline a request, then refresh the requests, the friends list and the chat list
+async function respondToFriendRequest(action, senderID) {
+    try {
+        let response = await fetch("/friends/" + action + "/" + senderID, { method: "POST" });
+
+        if (!response.ok) {
+            alert("Could not " + action + " friend request.");
+            renderFriendsModal();
+            return;
+        }
+
+        await loadFriendRequests();
+        await loadFriends();
+
+        if (selectedFriendID !== null) {
+            highlightFriend(selectedFriendID);
+        }
+
+        renderFriendsModal();
+    } catch (error) {
+        console.error("Friend request error:", error);
+        alert("Something went wrong.");
+        renderFriendsModal();
+    }
+}
+
 function openFriendsModal() {
+    loadFriendRequests();
     closeSettingsModal();
     closeNewChat();
     friendsModalSearch.value = "";
@@ -1139,6 +1525,8 @@ function openFriendsModal() {
 }
 
 function closeFriendsModal() {
+    closeFriendMenu();
+    confirmRemoveID = null;
     friendsModal.classList.add("hidden");
     friendsModal.classList.remove("flex");
 }
