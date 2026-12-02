@@ -15,7 +15,6 @@ const FRIEND_ROW_ACTIVE = [
     "dark:from-[#0D9488]", "dark:forest:from-[#059669]", "dark:to-[#0D9488]/60", "dark:forest:to-[#059669]/60", "friend-active"
 ];
 
-const AVATAR_BIG = "shrink-0 size-[clamp(52px,4.8vw,80px)] rounded-full object-cover";
 const AVATAR_SMALL = "shrink-0 size-[clamp(36px,3.6vw,54px)] rounded-full object-cover";
 const FRIEND_NAME = "font-bold text-[clamp(16px,1.5vw,23px)] truncate";
 const FRIEND_TIME = "friend-sub shrink-0 text-[clamp(12px,1.05vw,16px)] font-normal text-[#6B7280] dark:text-[#9CA3AF]";
@@ -23,6 +22,9 @@ const FRIEND_PREVIEW = "friend-sub truncate text-[clamp(13px,1.15vw,18px)] font-
 const FRIEND_BADGE =
     "shrink-0 min-w-6 h-6 px-1.5 rounded-full grid place-items-center text-xs font-bold " +
     "bg-[#0D9488] text-white dark:bg-[#5EEAD4] dark:text-[#111827] forest:bg-[#059669] dark:forest:bg-[#6EE7B7] dark:forest:text-[#101C19]";
+
+// thin ring around real profile pictures (initials pictures already draw their own circle), same colors as the initials
+const PFP_RING = ["ring-[1.5px]", "ring-[#115E59]", "dark:ring-[#5EEAD4]", "forest:ring-[#047857]", "dark:forest:ring-[#6EE7B7]"];
 
 const MSG_ROW = "flex items-start gap-[clamp(10px,1vw,16px)]";
 const MSG_ROW_SENT = " flex-row-reverse";
@@ -35,20 +37,39 @@ const BUBBLE_RECEIVED =
     "from-[#EEF2F8] to-[#DFE7F3] text-[#111827] dark:from-white/10 dark:to-white/5 dark:text-[#F9FAFB] forest:from-[#F2F0E8] forest:to-[#E7E4D9] forest:text-[#172033] dark:forest:text-[#F0FDF4] dark:forest:from-white/10 dark:forest:to-white/5";
 const BUBBLE_SENT =
     "from-[#7FF3DF] to-[#4FE3CB] text-[#111827] dark:from-[#14B8A6] dark:to-[#0D9488] dark:text-white forest:from-[#A7F3D0] forest:to-[#6EE7B7] forest:text-[#172033] dark:forest:from-[#10B981] dark:forest:to-[#059669] dark:forest:text-white";
+const MSG_DOTS =
+    "absolute -top-3 right-1 z-10 grid place-items-center size-7 rounded-lg border border-[#E5E7EB] bg-white text-lg font-bold leading-none text-[#374151] shadow-sm " +
+    "hover:bg-[#F1F5F9] dark:bg-[#1F2937] dark:border-[#374151] dark:text-[#F9FAFB] dark:hover:bg-[#111827] cursor-pointer " +
+    "forest:border-[#E6E2D6] forest:hover:bg-[#F1EFE8] dark:forest:bg-[#1C3029] dark:forest:border-[#2A4A3F] dark:forest:hover:bg-[#101C19] " +
+    "desk:opacity-0 desk:group-hover:opacity-100 desk:focus-visible:opacity-100";
 const STAMP = "px-2 text-[clamp(12px,1.1vw,17px)] text-[#6B7280] dark:text-[#9CA3AF]";
 const NOTE = "m-auto text-center font-semibold text-[#6B7280] dark:text-[#9CA3AF]";
 const DATE_DIVIDER = "flex items-center gap-3 text-[clamp(12px,1.1vw,17px)] font-semibold text-[#6B7280] dark:text-[#9CA3AF]";
 const DATE_LINE = "flex-1 h-px bg-[#6B7280]/30 dark:bg-[#9CA3AF]/30";
 
+// colors of the initials picture, same idea as the homepage (teal circle with teal letters), one per scheme and mode
+function initialsColor() {
+    let root = document.documentElement;
+    let forest = root.dataset.scheme === "forest";
+    let dark = root.classList.contains("dark");
+
+    if (forest) {
+        return dark ? "#6EE7B7" : "#047857";
+    }
+
+    return dark ? "#5EEAD4" : "#115E59";
+}
+
 function getPictureURL(person, name) {
-    let forest = document.documentElement.dataset.scheme === "forest";
     let url = person && (person.pfp || person.profile_picture || person.profilePicture);
 
     if (url) {
-        return url;
+        // the server saves pictures as ./profile_pictures/..., the homepage serves them from /profile/pictures/...
+        return url.replace("./profile_pictures/", "/profile/pictures/");
     }
 
-    let initials = name
+    // no picture: first letters of the first and last name, like the homepage
+    let initials = (name || "")
         .split(" ")
         .filter(Boolean)
         .map(function(word) { return word[0]; })
@@ -57,15 +78,35 @@ function getPictureURL(person, name) {
         .toUpperCase()
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
+        .replace(/>/g, "&gt;") || "U";
+
+    let color = initialsColor();
 
     let svg =
         "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>" +
-        "<rect width='100' height='100' fill='" + (forest ? "#6EE7B7" : "#5EEAD4") + "'/>" +
+        "<circle cx='50' cy='50' r='49' fill='none' stroke='" + color + "' stroke-width='2'/>" +
         "<text x='50' y='50' dy='.35em' text-anchor='middle' font-family='sans-serif' " +
-        "font-size='38' font-weight='700' fill='" + (forest ? "#101C19" : "#111827") + "'>" + initials + "</text></svg>";
+        "font-size='38' font-weight='700' fill='" + color + "'>" + initials + "</text></svg>";
 
     return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+}
+
+// the current-user and friends routes may not send the picture, so ask the profile route (the one the homepage uses)
+async function addPicture(person) {
+    if (!person || person.userID === undefined || "pfp" in person || "profile_picture" in person || "profilePicture" in person) {
+        return;
+    }
+
+    try {
+        let response = await fetch("/profile/" + person.userID);
+
+        if (response.ok) {
+            let profile = await response.json();
+            person.profile_picture = profile.profile_picture || null;
+        }
+    } catch (error) {
+        console.error("Could not load picture for " + person.userID + ":", error);
+    }
 }
 
 function formatWhen(value) {
@@ -86,17 +127,59 @@ function showScreen(view) {
 function setPicture(img, person, name) {
     img.src = getPictureURL(person, name);
 
-    if (person && (person.pfp || person.profile_picture || person.profilePicture)) {
+    let hasPicture = !!(person && (person.pfp || person.profile_picture || person.profilePicture));
+
+    if (hasPicture) {
         delete img.dataset.initials;
     } else {
         img.dataset.initials = name;
     }
+
+    PFP_RING.forEach(function(name) { img.classList.toggle(name, hasPicture); });
 }
 
 function refreshInitialPictures() {
     document.querySelectorAll("img[data-initials]").forEach(function(img) {
         img.src = getPictureURL(null, img.dataset.initials);
     });
+}
+
+// avatar for the friends list and the friends popup, copied from the homepage (.list-avatar + createAvatar in homePage.js)
+const LIST_AVATAR =
+    "shrink-0 rounded-full overflow-hidden flex items-center justify-center font-bold leading-none select-none " +
+    "bg-linear-135/srgb from-[#14B8A6] to-[#0D9488] text-white dark:from-[#5EEAD4] dark:to-[#14B8A6] dark:text-[#111827] " +
+    "forest:from-[#10B981] forest:to-[#059669] dark:forest:from-[#6EE7B7] dark:forest:to-[#10B981] dark:forest:text-[#101C19]";
+
+function makeListAvatar(person, name, sizeClass, fontClass) {
+    let avatar = document.createElement("span");
+    avatar.className = LIST_AVATAR + " " + sizeClass + " " + fontClass;
+
+    let initials = (name || "")
+        .split(" ")
+        .filter(Boolean)
+        .map(function(word) { return word[0]; })
+        .slice(0, 2)
+        .join("")
+        .toUpperCase();
+
+    avatar.textContent = initials;
+
+    let url = person && (person.pfp || person.profile_picture || person.profilePicture);
+
+    if (url) {
+        let img = document.createElement("img");
+        img.alt = "";
+        img.className = "w-full h-full object-cover block";
+        img.src = url.replace("./profile_pictures/", "/profile/pictures/");
+        img.onerror = function() {
+            img.remove();
+            avatar.textContent = initials;
+        };
+        avatar.textContent = "";
+        avatar.appendChild(img);
+    }
+
+    return avatar;
 }
 
 function makePicture(person, name, sizeClass) {
@@ -266,6 +349,7 @@ function addMessage(data) {
     let row = document.createElement("div");
     row.dataset.msgKey = key;
     row.className = MSG_ROW + (sentByMe ? MSG_ROW_SENT : "");
+    row.dataset.copyText = data.content || "";
 
     let column = document.createElement("div");
     column.className = MSG_COL + (sentByMe ? MSG_COL_SENT : "");
@@ -304,12 +388,26 @@ if (data.mediaURL) {
     if (sentByMe) {
         row.classList.add("msg-row-sent");
         bubble.classList.add("my-bubble");
-        bubble.title = "Click to delete";
+        bubble.title = "Right click for options";
+        bubble.classList.add("min-w-0");
         enableMessageDelete(bubble, row);
+
+        // three dots in the top right corner of your own message (shows on hover on desktop): same menu as right click
+        let line = document.createElement("div");
+        line.className = "group relative max-w-full";
+        line.appendChild(bubble);
+        line.appendChild(makeMessageDots(row));
+        column.appendChild(line);
+    } else {
+        column.appendChild(bubble);
     }
-    column.appendChild(bubble);
 
     let when = data.timestamp || data.created_at || data.sentAt;
+
+    // remembered on the row so the friends list can show the newest message that is left after a delete
+    row.dataset.preview = data.content || (data.mediaURL ? "Photo" : "");
+    row.dataset.when = when || "";
+
     if (when) {
         let stamp = document.createElement("div");
         stamp.className = STAMP;
@@ -317,7 +415,7 @@ if (data.mediaURL) {
         column.appendChild(stamp);
     }
 
-    row.appendChild(makePicture(senderPerson, senderName, AVATAR_SMALL));
+    row.appendChild(makeListAvatar(senderPerson, senderName, "size-[clamp(36px,3.6vw,54px)]", "text-[clamp(15px,1.5vw,22.7px)]"));
     row.appendChild(column);
 
     let note = inbox.firstElementChild;
@@ -370,6 +468,8 @@ async function loadCurrentUser() {
         currentUser = user;
         currentUserID = user.userID;
 
+        await addPicture(currentUser);
+
         console.log("Logged-in user:", currentUserID);
     } catch (error) {
         console.error("Could not load current user:", error);
@@ -394,6 +494,8 @@ async function loadFriends() {
         if (!Array.isArray(friends) || friends.length === 0) {
             return;
         }
+
+        await Promise.all(friends.map(addPicture));
 
         allFriends = friends;
 
@@ -456,7 +558,7 @@ async function loadFriends() {
                 details.appendChild(bottomLine);
             }
 
-            button.appendChild(makePicture(friend, friendName, AVATAR_BIG));
+            button.appendChild(makeListAvatar(friend, friendName, "size-[clamp(52px,4.8vw,80px)]", "text-[clamp(22px,2.02vw,33.6px)]"));
             button.appendChild(details);
 
             button.onclick = function() {
@@ -586,7 +688,8 @@ async function selectFriend(userID, friendName, friend) {
     selectedFriendID = userID;
 
     document.getElementById("selectedFriend").textContent = friendName;
-    setPicture(document.getElementById("selectedFriendPfp"), friend, friendName);
+    document.getElementById("selectedFriendPfp").replaceChildren(
+        makeListAvatar(friend, friendName, "size-[clamp(40px,3.8vw,56px)]", "text-[clamp(17px,1.6vw,23.5px)]"));
 
     showScreen("chat");
 
@@ -744,7 +847,9 @@ document.getElementById("newMessageButton").addEventListener("click", function()
     }
 });
 
-loadCurrentUser().then(loadFriends);
+loadCurrentUser().then(loadFriends).then(loadFriendRequests);
+// new requests show up on their own, like on the homepage
+setInterval(loadFriendRequests, 3000);
 // will Open the image picker when the attachment button is clicked
 const attachImageBtn = document.getElementById("attachImageBtn");
 const messageImageInput = document.getElementById("messageImageInput");
@@ -816,13 +921,26 @@ if (selectedFriendID === Number(uploadedMessage.receiverID)) {
 /* Delete my own messages: right click on desktop, hold on phone. Removes it from this screen only. */
 const messageMenu = document.getElementById("messageMenu");
 const deleteMessageButton = document.getElementById("deleteMessageButton");
+const copyMessageButton = document.getElementById("copyMessageButton");
 let messageToDelete = null;
 let menuOpenedAt = 0;
+let menuDots = null;
 
 function openMessageMenu(row, x, y) {
+    closeMessageMenu();
     messageToDelete = row;
     menuOpenedAt = Date.now();
     messageMenu.classList.remove("hidden");
+
+    // an image with no text has nothing to copy
+    copyMessageButton.classList.toggle("hidden", !row.dataset.copyText);
+
+    // keep the three dots showing while its menu is open
+    menuDots = row.querySelector("[data-msg-dots]");
+
+    if (menuDots) {
+        menuDots.style.opacity = "1";
+    }
 
     let left = Math.min(x, window.innerWidth - messageMenu.offsetWidth - 8);
     let top = Math.min(y, window.innerHeight - messageMenu.offsetHeight - 8);
@@ -833,7 +951,69 @@ function openMessageMenu(row, x, y) {
 function closeMessageMenu() {
     messageMenu.classList.add("hidden");
     messageToDelete = null;
+
+    if (menuDots) {
+        menuDots.style.opacity = "";
+        menuDots = null;
+    }
 }
+
+function makeMessageDots(row) {
+    let dots = document.createElement("button");
+    dots.type = "button";
+    dots.className = MSG_DOTS;
+    dots.dataset.msgDots = "true";
+    dots.setAttribute("aria-label", "Message options");
+    dots.textContent = "\u22EE";
+
+    dots.addEventListener("click", function() {
+        // clicking the dots of the message that already has its menu open closes it
+        if (messageToDelete === row && !messageMenu.classList.contains("hidden")) {
+            closeMessageMenu();
+            return;
+        }
+
+        let box = dots.getBoundingClientRect();
+        openMessageMenu(row, box.left, box.bottom + 4);
+    });
+
+    return dots;
+}
+
+function copyTextFallback(text) {
+    let box = document.createElement("textarea");
+    box.value = text;
+    box.style.position = "fixed";
+    box.style.opacity = "0";
+    document.body.appendChild(box);
+    box.select();
+
+    try {
+        document.execCommand("copy");
+    } catch (error) {
+        console.error("Could not copy:", error);
+    }
+
+    box.remove();
+}
+
+function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(function() { copyTextFallback(text); });
+    } else {
+        copyTextFallback(text);
+    }
+}
+
+copyMessageButton.addEventListener("click", function() {
+    let text = messageToDelete ? messageToDelete.dataset.copyText : "";
+
+    closeMessageMenu();
+
+    if (text) {
+        copyText(text);
+    }
+});
 
 function enableMessageDelete(bubble, row) {
     let holdTimer = null;
@@ -851,19 +1031,6 @@ function enableMessageDelete(bubble, row) {
     // desktop: right click
     bubble.addEventListener("contextmenu", function(event) {
         event.preventDefault();
-        openMessageMenu(row, event.clientX, event.clientY);
-    });
-
-    // desktop: a normal click on your own message opens the same Delete menu (not while selecting text)
-    bubble.addEventListener("click", function(event) {
-        if (window.matchMedia("(pointer: coarse)").matches) {
-            return;
-        }
-
-        if (window.getSelection().toString()) {
-            return;
-        }
-
         openMessageMenu(row, event.clientX, event.clientY);
     });
 
@@ -919,6 +1086,49 @@ deleteMessageButton.addEventListener("click", function() {
     }
 });
 
+// after a delete: the friends list shows the newest message that is left, and a chat with no messages left leaves the list
+function refreshChatPreview() {
+    let inbox = document.getElementById("inbox");
+    let rows = inbox.querySelectorAll("[data-msg-key]");
+    let button = document.querySelector('#friendsList button[data-userid="' + selectedFriendID + '"]');
+
+    if (rows.length > 0) {
+        if (button) {
+            let last = rows[rows.length - 1];
+            let time = new Date(last.dataset.when).getTime();
+
+            button.dataset.lastTime = isNaN(time) ? "0" : String(time);
+            setFriendPreview(button, last.dataset.preview, last.dataset.when);
+        }
+
+        return;
+    }
+
+    // no messages left: take the chat out of the list and go back to the empty screen
+    if (button) {
+        button.dataset.started = "false";
+        button.dataset.lastTime = "0";
+
+        let time = button.querySelector("[data-time]");
+        let bottom = button.querySelector("[data-bottom]");
+
+        if (time) {
+            time.remove();
+        }
+
+        if (bottom) {
+            bottom.remove();
+        }
+    }
+
+    selectedFriendID = null;
+    document.getElementById("selectedFriend").textContent = "";
+    inbox.innerHTML = "";
+    showScreen("list");
+    highlightFriend(null);
+    applyFriendFilter();
+}
+
 document.getElementById("confirmDeleteButton").addEventListener("click", function() {
     if (pendingDelete) {
         if (pendingDelete.dataset.msgKey) {
@@ -935,11 +1145,7 @@ document.getElementById("confirmDeleteButton").addEventListener("click", functio
 
         pendingDelete.remove();
 
-        let inbox = document.getElementById("inbox");
-
-        if (inbox.children.length === 0) {
-            showNote("No messages yet.");
-        }
+        refreshChatPreview();
     }
 
     closeDeleteConfirm();
@@ -1013,7 +1219,7 @@ function renderNewChatList() {
         name.className = FRIEND_NAME + " flex-1 min-w-0";
         name.textContent = friendName;
 
-        button.appendChild(makePicture(friend, friendName, AVATAR_SMALL));
+        button.appendChild(makeListAvatar(friend, friendName, "size-[clamp(36px,3.6vw,54px)]", "text-[clamp(15px,1.5vw,22.7px)]"));
         button.appendChild(name);
 
         button.onclick = function() {
@@ -1053,20 +1259,32 @@ const friendsModalSearch = document.getElementById("friendsModalSearch");
 const friendsModalList = document.getElementById("friendsModalList");
 const friendsTab = document.getElementById("friendsTab");
 const requestsTab = document.getElementById("requestsTab");
+const friendsModalSearchResults = document.getElementById("friendsModalSearchResults");
 
 const TAB_ACTIVE = ["bg-linear-to-br", "from-[#14B8A6]", "forest:from-[#10B981]", "to-[#0D9488]", "forest:to-[#059669]", "border-[#0D9488]", "forest:border-[#059669]", "text-white"];
 const TAB_IDLE = ["bg-white/40", "border-[#0D9488]/30", "forest:border-[#059669]/30", "text-[#111827]", "forest:text-[#172033]", "dark:bg-white/5", "dark:text-[#F9FAFB]", "dark:forest:text-[#F0FDF4]"];
-const MESSAGE_BUTTON =
-    "shrink-0 rounded-xl border border-[#0D9488]/40 bg-[#5EEAD4]/30 px-4 py-2 text-sm font-semibold forest:border-[#059669]/40 forest:bg-[#6EE7B7]/30 " +
-    "text-[#0B6F67] hover:bg-[#5EEAD4]/50 dark:text-[#9CF6E6] dark:bg-[#0D9488]/30 dark:hover:bg-[#0D9488]/50 cursor-pointer forest:text-[#047857] forest:hover:bg-[#6EE7B7]/50 dark:forest:text-[#A7F3D0] dark:forest:bg-[#059669]/30 dark:forest:hover:bg-[#059669]/50";
-const AVATAR_MODAL = "shrink-0 size-[clamp(44px,3.6vw,60px)] rounded-full object-cover";
+// row cards and small buttons copied from the homepage friends modal (same sizes and spacing)
+const LIST_CARD =
+    "flex items-center gap-[10px] mt-[10px] px-[12px] py-[8px] rounded-[12px] [overflow-wrap:anywhere] text-[#111827] dark:text-[#F9FAFB] forest:text-[#172033] dark:forest:text-[#F0FDF4] " +
+    "bg-linear-to-r/srgb from-[#F1F5F9] to-[#D5F6F0] dark:from-[#111827] dark:to-[#10303A] forest:from-[#F1EFE8] forest:to-[#D7F5E4] dark:forest:from-[#101C19] dark:forest:to-[#17342B]";
+const LIST_BTN_BASE = "shrink-0 rounded-full border px-[12px] py-[4px] text-[0.8rem] font-semibold cursor-pointer hover:brightness-110 disabled:opacity-60 disabled:cursor-default ";
+const LIST_BTN = LIST_BTN_BASE +
+    "text-[#111827] bg-[#5EEAD4]/30 border-[#0D9488] dark:text-[#F9FAFB] dark:bg-[#0D9488]/30 dark:border-[#5EEAD4] " +
+    "forest:text-[#172033] forest:bg-[#6EE7B7]/30 forest:border-[#059669] dark:forest:text-[#F0FDF4] dark:forest:bg-[#059669]/30 dark:forest:border-[#6EE7B7]";
+const LIST_BTN_PRIMARY = LIST_BTN_BASE +
+    "text-white bg-linear-to-br from-[#14B8A6] to-[#0D9488] border-[#0D9488] dark:text-[#111827] dark:from-[#5EEAD4] dark:to-[#14B8A6] dark:border-[#5EEAD4] " +
+    "forest:from-[#10B981] forest:to-[#059669] forest:border-[#059669] dark:forest:text-[#101C19] dark:forest:from-[#6EE7B7] dark:forest:to-[#10B981] dark:forest:border-[#6EE7B7]";
+const LIST_BTN_DANGER = LIST_BTN_BASE + "text-[#DC2626] bg-red-500/10 border-red-500/60 hover:bg-red-500/20 dark:text-[#F87171]";
 
 let friendsTabName = "friends";
-// friend requests are not loaded yet, this will be filled in once there is a route for them
+// the friend whose "Remove?" question is showing in the popup (null = none)
+let confirmRemoveID = null;
+// incoming friend requests (loaded from /friends/requests, the same route the homepage uses)
 let friendRequests = [];
 
 function setFriendsTab(name) {
     friendsTabName = name;
+    confirmRemoveID = null;
 
     [[friendsTab, "friends"], [requestsTab, "requests"]].forEach(function(pair) {
         let isActive = pair[1] === name;
@@ -1075,24 +1293,23 @@ function setFriendsTab(name) {
         TAB_IDLE.forEach(function(c) { pair[0].classList.toggle(c, !isActive); });
     });
 
-    friendsModalSearch.placeholder = name === "friends" ? "Search for friends..." : "Search requests...";
+    // the search bar is only for the friends list, requests have none
+    document.getElementById("friendsModalSearchArea").classList.toggle("hidden", name !== "friends");
+    hideFriendSearchResults();
+
     renderFriendsModal();
 }
 
 function renderFriendsModal() {
-    let search = friendsModalSearch.value.trim().toLowerCase();
-    let people = friendsTabName === "friends" ? allFriends : friendRequests;
-    let matches = people.filter(function(person) {
-        return personName(person).toLowerCase().includes(search);
-    });
+    let matches = friendsTabName === "friends" ? allFriends : friendRequests;
 
-    document.getElementById("requestsCount").textContent = friendRequests.length ? " (" + friendRequests.length + ")" : "";
+    document.getElementById("requestsCount").textContent = "(" + friendRequests.length + ")";
     friendsModalList.innerHTML = "";
 
     if (matches.length === 0) {
         let empty = document.createElement("div");
         empty.className = NOTE + " p-6";
-        empty.textContent = friendsTabName === "friends" ? "No friends found." : "No friend requests right now.";
+        empty.textContent = friendsTabName === "friends" ? "No friends yet." : "No friend requests right now.";
         friendsModalList.appendChild(empty);
         return;
     }
@@ -1101,35 +1318,342 @@ function renderFriendsModal() {
         let personLabel = personName(person);
 
         let row = document.createElement("div");
-        row.className = "flex items-center gap-4 py-3" +
-            (index < matches.length - 1 ? " border-b border-[#0D9488]/20 dark:border-[#374151] forest:border-[#059669]/20 dark:forest:border-[#2A4A3F]" : "");
+        row.className = LIST_CARD;
 
         let name = document.createElement("div");
-        name.className = "flex-1 min-w-0 truncate text-lg font-semibold";
+        name.className = "flex-1 min-w-0 truncate text-left font-semibold";
         name.textContent = personLabel;
 
-        row.appendChild(makePicture(person, personLabel, AVATAR_MODAL));
+        row.appendChild(makeListAvatar(person, personLabel, "size-[38px]", "text-[0.85rem]"));
         row.appendChild(name);
 
-        if (friendsTabName === "friends") {
-            let messageButton = document.createElement("button");
-            messageButton.type = "button";
-            messageButton.className = MESSAGE_BUTTON;
-            messageButton.textContent = "Message";
+        if (friendsTabName === "friends" && String(confirmRemoveID) === String(person.userID)) {
+            // "Remove?" question for this friend
+            let cancelButton = document.createElement("button");
+            cancelButton.type = "button";
+            cancelButton.className = LIST_BTN;
+            cancelButton.textContent = "Cancel";
 
-            messageButton.onclick = function() {
-                closeFriendsModal();
-                selectFriend(person.userID, personLabel, person);
+            let confirmButton = document.createElement("button");
+            confirmButton.type = "button";
+            confirmButton.className = LIST_BTN_DANGER;
+            confirmButton.textContent = "Remove";
+
+            cancelButton.onclick = function() {
+                confirmRemoveID = null;
+                renderFriendsModal();
             };
 
-            row.appendChild(messageButton);
+            confirmButton.onclick = function() {
+                cancelButton.disabled = true;
+                confirmButton.disabled = true;
+                removeFriend(person);
+            };
+
+            name.textContent = "Remove " + personLabel + "?";
+            row.appendChild(cancelButton);
+            row.appendChild(confirmButton);
+        } else if (friendsTabName === "friends") {
+            let removeButton = document.createElement("button");
+            removeButton.type = "button";
+            removeButton.className = LIST_BTN_DANGER;
+            removeButton.textContent = "Remove";
+
+            // asks "Remove <name>?" right in the row first
+            removeButton.onclick = function() {
+                confirmRemoveID = person.userID;
+                renderFriendsModal();
+            };
+
+            row.appendChild(removeButton);
+        } else {
+            let acceptButton = document.createElement("button");
+            acceptButton.type = "button";
+            acceptButton.className = LIST_BTN_PRIMARY;
+            acceptButton.textContent = "Accept";
+
+            let declineButton = document.createElement("button");
+            declineButton.type = "button";
+            declineButton.className = LIST_BTN_DANGER;
+            declineButton.textContent = "Decline";
+
+            acceptButton.onclick = function() {
+                acceptButton.disabled = true;
+                declineButton.disabled = true;
+                respondToFriendRequest("accept", person.senderID);
+            };
+
+            declineButton.onclick = function() {
+                acceptButton.disabled = true;
+                declineButton.disabled = true;
+                respondToFriendRequest("decline", person.senderID);
+            };
+
+            row.appendChild(acceptButton);
+            row.appendChild(declineButton);
         }
 
         friendsModalList.appendChild(row);
     });
 }
 
+/* Search ALL users (not only friends) and send friend requests, same as the homepage:
+   type a name in the search bar and press Enter. Each result shows its friendship status. */
+const SEARCH_BUTTON = LIST_BTN;
+const SEARCH_ROW = LIST_CARD;
+const SEARCH_NOTE = "mt-[10px] text-[0.8rem] font-semibold text-[#6B7280] dark:text-[#9CA3AF]";
+let friendSearchCount = 0;
+
+function hideFriendSearchResults() {
+    friendSearchCount++;
+    friendsModalSearchResults.classList.add("hidden");
+    friendsModalSearchResults.innerHTML = "";
+}
+
+function showFriendSearchNote(text) {
+    let note = document.createElement("div");
+    note.className = SEARCH_NOTE;
+    note.textContent = text;
+
+    friendsModalSearchResults.innerHTML = "";
+    friendsModalSearchResults.classList.remove("hidden");
+    friendsModalSearchResults.appendChild(note);
+}
+
+// one row of the results: picture, name, and a button that depends on the friendship status
+function makeSearchRow(user) {
+    let label = personName(user);
+
+    let row = document.createElement("div");
+    row.className = SEARCH_ROW;
+
+    let name = document.createElement("div");
+    name.className = "flex-1 min-w-0 truncate text-left font-semibold";
+    name.textContent = label;
+
+    let button = document.createElement("button");
+    button.type = "button";
+    button.className = SEARCH_BUTTON;
+
+    let status = user.friendshipStatus || "none";
+
+    if (status === "friends") {
+        button.textContent = "Friends";
+        button.disabled = true;
+    } else if (status === "pending") {
+        button.textContent = "Pending";
+        button.disabled = true;
+    } else if (status === "received") {
+        button.textContent = "Accept Request";
+
+        button.onclick = async function() {
+            button.disabled = true;
+
+            try {
+                let result = await fetch("/friends/accept/" + user.userID, { method: "POST" });
+
+                if (result.ok) {
+                    button.textContent = "Friends";
+
+                    await loadFriendRequests();
+                    await loadFriends();
+
+                    if (selectedFriendID !== null) {
+                        highlightFriend(selectedFriendID);
+                    }
+
+                    renderFriendsModal();
+                } else {
+                    button.disabled = false;
+                    alert("Could not accept friend request.");
+                }
+            } catch (error) {
+                console.error("Accept request error:", error);
+                button.disabled = false;
+                alert("Something went wrong.");
+            }
+        };
+    } else {
+        button.textContent = "Add Friend";
+
+        button.onclick = async function() {
+            button.disabled = true;
+
+            try {
+                let result = await fetch("/friends/request/" + user.userID, { method: "POST" });
+
+                if (result.ok) {
+                    button.textContent = "Pending";
+                } else {
+                    button.disabled = false;
+                    alert("Could not send friend request.");
+                }
+            } catch (error) {
+                console.error("Friend request error:", error);
+                button.disabled = false;
+                alert("Something went wrong.");
+            }
+        };
+    }
+
+    row.appendChild(makeListAvatar(user, label, "size-[38px]", "text-[0.85rem]"));
+    row.appendChild(name);
+    row.appendChild(button);
+    return row;
+}
+
+async function searchFriendsModal() {
+    let name = friendsModalSearch.value.trim();
+
+    if (name === "") {
+        alert("Please enter a name.");
+        return;
+    }
+
+    let thisSearch = ++friendSearchCount;
+
+    showFriendSearchNote("Searching...");
+
+    try {
+        let response = await fetch("/profile/search?name=" + encodeURIComponent(name));
+
+        if (!response.ok) {
+            if (thisSearch === friendSearchCount) {
+                showFriendSearchNote("Search failed.");
+            }
+
+            return;
+        }
+
+        let users = await response.json();
+
+        // do not show your own account
+        users = users.filter(function(user) {
+            return String(user.userID) !== String(currentUserID);
+        });
+
+        await Promise.all(users.map(addPicture));
+
+        // a newer search (or closing the popup / switching tabs) replaced this one
+        if (thisSearch !== friendSearchCount) {
+            return;
+        }
+
+        if (users.length === 0) {
+            showFriendSearchNote("No users found.");
+            return;
+        }
+
+        let count = document.createElement("div");
+        count.className = SEARCH_NOTE;
+        count.textContent = users.length === 1 ? "1 result found" : users.length + " results found";
+
+        friendsModalSearchResults.innerHTML = "";
+        friendsModalSearchResults.appendChild(count);
+        users.forEach(function(user) {
+            friendsModalSearchResults.appendChild(makeSearchRow(user));
+        });
+    } catch (error) {
+        console.error("Search error:", error);
+
+        if (thisSearch === friendSearchCount) {
+            showFriendSearchNote("Search failed.");
+        }
+    }
+}
+
+// clicking anywhere outside the search bar and its results hides the results
+document.addEventListener("click", function(event) {
+    if (!event.target.closest("#friendsModalSearchArea")) {
+        friendsModalSearchResults.classList.add("hidden");
+    }
+});
+
+// removes a friend (same route the homepage uses), then refreshes the lists
+async function removeFriend(person) {
+    try {
+        let response = await fetch("/friends/remove/" + person.userID, { method: "POST" });
+
+        if (!response.ok) {
+            alert("Could not remove friend.");
+        } else {
+            allFriends = allFriends.filter(function(friend) {
+                return String(friend.userID) !== String(person.userID);
+            });
+
+            // the chat with this friend was open: go back to the empty state
+            if (String(selectedFriendID) === String(person.userID)) {
+                selectedFriendID = null;
+                document.getElementById("selectedFriend").textContent = "";
+                document.getElementById("inbox").innerHTML = "";
+                showScreen("list");
+            }
+
+            await loadFriends();
+
+            if (selectedFriendID !== null) {
+                highlightFriend(selectedFriendID);
+            }
+        }
+    } catch (error) {
+        console.error("Error removing friend:", error);
+        alert("Something went wrong.");
+    }
+
+    confirmRemoveID = null;
+    renderFriendsModal();
+}
+
+// loads incoming requests; only redraws when something changed, so the list does not flicker while it refreshes
+async function loadFriendRequests() {
+    try {
+        let response = await fetch("/friends/requests");
+
+        if (!response.ok) {
+            return;
+        }
+
+        let requests = await response.json();
+
+        if (!Array.isArray(requests) || JSON.stringify(requests) === JSON.stringify(friendRequests)) {
+            return;
+        }
+
+        friendRequests = requests;
+        renderFriendsModal();
+    } catch (error) {
+        console.error("Error loading friend requests:", error);
+    }
+}
+
+// accept or decline a request, then refresh the requests, the friends list and the chat list
+async function respondToFriendRequest(action, senderID) {
+    try {
+        let response = await fetch("/friends/" + action + "/" + senderID, { method: "POST" });
+
+        if (!response.ok) {
+            alert("Could not " + action + " friend request.");
+            renderFriendsModal();
+            return;
+        }
+
+        await loadFriendRequests();
+        await loadFriends();
+
+        if (selectedFriendID !== null) {
+            highlightFriend(selectedFriendID);
+        }
+
+        renderFriendsModal();
+    } catch (error) {
+        console.error("Friend request error:", error);
+        alert("Something went wrong.");
+        renderFriendsModal();
+    }
+}
+
 function openFriendsModal() {
+    loadFriendRequests();
     closeSettingsModal();
     closeNewChat();
     friendsModalSearch.value = "";
@@ -1139,6 +1663,7 @@ function openFriendsModal() {
 }
 
 function closeFriendsModal() {
+    confirmRemoveID = null;
     friendsModal.classList.add("hidden");
     friendsModal.classList.remove("flex");
 }
@@ -1147,7 +1672,18 @@ document.getElementById("friendsNavButton").addEventListener("click", openFriend
 document.getElementById("closeFriendsModal").addEventListener("click", closeFriendsModal);
 friendsTab.addEventListener("click", function() { setFriendsTab("friends"); });
 requestsTab.addEventListener("click", function() { setFriendsTab("requests"); });
-friendsModalSearch.addEventListener("input", renderFriendsModal);
+friendsModalSearch.addEventListener("focus", function() {
+    if (friendsModalSearchResults.children.length > 0) {
+        friendsModalSearchResults.classList.remove("hidden");
+    }
+});
+
+friendsModalSearch.addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        searchFriendsModal();
+    }
+});
 
 friendsModal.addEventListener("click", function(event) {
     if (event.target === friendsModal) {
