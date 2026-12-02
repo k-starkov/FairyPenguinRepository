@@ -51,6 +51,9 @@ PROGRAMMER: Rishi Kathram
 PROGRAMMER: Mary Kemner
 30NOV2026:  Added a route to upload a user's first and last name.
 
+1DEC2026:   Added a route to remove a user's profile picture and default
+            it back to initials.
+
 *************************************************************/
 #include <chrono>
 #include "ProfileRoutes.hpp"
@@ -308,7 +311,41 @@ crow::Blueprint createProfileBlueprint() {
         }
     });
 
-    
+    CROW_BP_ROUTE(profileBlueprint, "/remove_profile_pic").methods(crow::HTTPMethod::POST)([](const crow::request& req) {
+        auto jsonData = crow::json::load(req.body);
+        if (!jsonData || !jsonData.has("userID")) {
+            return crow::response(400, "Missing information.");
+        }
+
+        unsigned int userID = jsonData["userID"].u();
+
+        // only the logged-in user can remove their own picture
+        int loggedInUserID = SessionManager::getLoggedInUserID(req);
+        if (loggedInUserID <= 0 || static_cast<unsigned int>(loggedInUserID) != userID) {
+            return crow::response(401, "Please log in first.");
+        }
+
+        User user = User::getUserByID(userID);
+        if (user.getUserID() == 0) {
+            return crow::response(404, "User not found.");
+        }
+
+        std::string oldPath = user.getProfilePicture();
+
+        user.setProfilePicture("");
+        if (!user.updateProfilePicture()) {
+            return crow::response(500, "Database update failed.");
+        }
+
+        // delete the old image file, but only if it is inside this user's own folder
+        std::string expectedPrefix = "./profile_pictures/user_" + std::to_string(userID) + "/";
+        if (oldPath.rfind(expectedPrefix, 0) == 0 && oldPath.find("..") == std::string::npos) {
+            std::error_code ec;
+            fs::remove(oldPath, ec);
+        }
+
+        return crow::response(200, "Profile picture removed successfully.");
+    });
 
 
     return profileBlueprint;
