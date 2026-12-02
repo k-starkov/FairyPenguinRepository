@@ -23,6 +23,9 @@ PROGRAMMER: Kristofer Starkov
             and adjusted the JavaScript to check if the server responded
             with status codes rather than the backend serving 'success' messages.
 
+PROGRAMMER: Andrew Ngo
+01DEC2026:  Removed light/dark mode toggle
+
 **********************************************************************/
 
 let form = document.getElementById("login-form");
@@ -60,15 +63,3 @@ form.onsubmit = async function(event) {
         alert("Cannot connect to the server");
     }
 };
-
-// Add toggle for light/dark mode button
-let lightDarkMode = document.getElementById("lightDarkModeButton");
-lightDarkMode.addEventListener("click", () => {
-    document.documentElement.classList.toggle("dark");
-
-    if (document.documentElement.classList.contains("dark")) {
-        localStorage.setItem("theme", "dark");
-    } else {
-        localStorage.setItem("theme", "light");
-    }
-});
