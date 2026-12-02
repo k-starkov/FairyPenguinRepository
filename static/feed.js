@@ -36,7 +36,6 @@ PROGRAMMER: Kristofer Starkov
 14NOV2026:  Created initial feed.js to assist with making the post feed for the homepage.
             Updated feed.js to match our homePage.html and styles.css class/variable names.
 
-PROGRAMMER: Kristofer Starkov
 15NOV2026:  Fixed a bug where the user initials were defaulting to "U".
             Added a helper function to transform post times into elapsed time since creation.
             Updated the innerHTML 'postCard' to look more appealing.
@@ -45,7 +44,6 @@ PROGRAMMER: Kristofer Starkov
             Added scrolling pagination.
             Refactored to comply with massive recent merges, and tailwindcss
 
-PROGRAMMER: Kristofer Starkov
 17NOV2026:  Added a feature to use a users profile picture as their avatar.
 
 PROGRAMMER: Mary Kemner
