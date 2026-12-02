@@ -35,6 +35,12 @@ PROGRAMMER: Mary Kemner
 PROGRAMMER: Rishi Kathram
 15NOV2026:  Fixed Small Bugs.
 
+PROGRAMMER: Mary Kemner
+19NOV2026:  Loaded user bio in as read-only text for mobile view.
+            Added elipsis menu wrapper in mobile view at top right 
+            corner of profile details, allowing users to edit their profile.
+            Loaded user profile picture in create new post area.
+
 PROGRAMMER: Rishi Kathram
 22NOV2026:  Updated user search results to display
             friendship status for each user.
@@ -42,6 +48,27 @@ PROGRAMMER: Rishi Kathram
             and Friends button states.
             Added automatic friendship updates every
             three seconds without refreshing the page.
+
+PROGRAMMER: Mary Kemner
+27NOV2026:  Loaded user profile picture in profile details.
+            Fixed font size, color, and border of profile initials
+            when user does not have a saved profile picture.
+            Updates number of friend requests in requests button.
+
+28NOV2026:  In friends modal, added functionality to friends and requests
+            tab/buttons to show respectively.
+
+29NOV2026:  Added functionality to open and close friends and create post
+            modals when clicking on their respective buttons.
+
+30NOV2026:  Set values of edit profile form to current user profile details
+            such as their profile picture, first name, last name, and bio.
+            Can upload a new profile picture using a file picker and save it to
+            the database.
+            Can edit profile information (first name, last name, bio) and save it
+            to the database.
+            Added functionality to open and close edit profile and settings modals
+            when clicking on their respective buttons.
 
 *************************************************************/
 document.addEventListener("DOMContentLoaded", async function() {
@@ -59,28 +86,121 @@ document.addEventListener("DOMContentLoaded", async function() {
         if (response.ok) {
             let user = await response.json();
 
-            document.getElementById("loggedInUserName").innerText = user.display_name || "No Name";
+            const fullName = document.getElementById("loggedInUserName");
+            const firstInitial = (user.given_name || "U").charAt(0);
+            const lastInitial = (user.surname || "").charAt(0);
+            const initials = `${firstInitial}${lastInitial}`.toUpperCase();
+            fullName.innerText = user.display_name || "No Name";
             document.getElementById("loggedInUserBio").value = user.user_bio || "";
+            document.getElementById("bio").innerText = user.user_bio || "";
+
+            const editFirstName = document.getElementById("editFirstName");
+            const editLastName = document.getElementById("editLastName");
+            const editBio = document.getElementById("editBio");
+            if (editFirstName) editFirstName.value = user.given_name || "First Name";
+            if (editLastName) editLastName.value = user.surname || "Last Name";
+            if (editBio) editBio.value = user.user_bio || "";
+
+            const avatar = document.getElementById("userPostPFP");
+            avatar.className = "w-[3em] h-[3em] overflow-hidden shrink-0 flex items-center justify-center rounded-full text-teal-800"
+            avatar.innerHTML = "";
+            const userAvatar = document.getElementById("userPFP");
+            userAvatar.className = "w-20 h-20 lg:h-30 lg:w-30 overflow-hidden shrink-0 flex items-center justify-center rounded-full text-teal-800";
+            userAvatar.innerHTML = "";
+            const setUserAvatar = document.getElementById("userAvatar");
+            setUserAvatar.className = "w-15 h-15 lg:h-20 lg:w-20 overflow-hidden shrink-0 flex items-center justify-center rounded-full text-teal-800";
+            setUserAvatar.innerHTML = "";
 
             if (user.profile_picture) {
                 const pfp = document.getElementById("loggedInUserProfilePic");
                 pfp.src = user.profile_picture.replace("./profile_pictures/", "/profile/pictures/");
                 pfp.classList.remove("hidden");
-}
+                const img = document.createElement("img");
+                img.src = user.profile_picture.replace("./profile_pictures/", "/profile/pictures/");
+                img.alt = `${fullName}'s profile picture`;
+                img.style.width = "100%";
+                img.style.height = "100%";
+                img.style.objectFit = "cover";
+                img.style.display = "block";
+
+                avatar.appendChild(img);
+
+                const userImg = img.cloneNode();
+                userAvatar.appendChild(userImg);
+
+                const setUserImg = img.cloneNode();
+                setUserAvatar.appendChild(setUserImg);
+            } else {
+                avatar.classList.add("border", "border-teal-800");
+                const postInitials = document.createElement("span");
+                postInitials.className = "text-xl font-bold leading-none select-none";
+                postInitials.textContent = initials;
+                avatar.appendChild(postInitials);
+
+                userAvatar.classList.add("border", "border-teal-800");
+                const profileInitials = document.createElement("span");
+                profileInitials.className = "text-3xl lg:text-5xl font-bold leading-none select-none";
+                profileInitials.textContent = initials;
+                userAvatar.appendChild(profileInitials);
+
+                setUserAvatar.classList.add("border", "border-teal-800");
+                const setProfileInitials = document.createElement("span");
+                setProfileInitials.className = "text-2xl lg:text-4xl font-bold leading-none select-none";
+                setProfileInitials.textContent = initials;
+                setUserAvatar.appendChild(setProfileInitials);
+            }
         }
     } catch (error) {
         console.error("Error loading user profile details:", error);
     }
 
-    document.getElementById("saveBioButton").onclick = async function() {
-        let updatedBio = document.getElementById("loggedInUserBio").value;
-        let activeUserID = localStorage.getItem("loggedInUserId");
+    let selectedFile = null;
+    const changePfpButton = document.getElementById("changePfpButton");
+    const profileImageInput = document.getElementById("profileImageInput");
+    const setUserAvatar = document.getElementById("userAvatar");
+
+    if (changePfpButton && profileImageInput) {
+        changePfpButton.addEventListener("click", () => {
+            profileImageInput.click();
+        });
+
+        profileImageInput.addEventListener("change", () => {
+            const file = profileImageInput.files[0];
+            if (!file) return;
+
+            if (!file.type.startsWith("image/")) {
+                alert("Please select an image file.");
+                return;
+            }
+
+            selectedFile = file;
+
+            const previewUrl = URL.createObjectURL(file);
+            const setUserAvatar = document.getElementById("userAvatar");
+            setUserAvatar.classList.remove("border", "border-teal-800");
+            setUserAvatar.innerHTML = "";
+
+            const previewImg = document.createElement("img");
+            previewImg.src = previewUrl;
+            previewImg.alt = "Selected profile picture";
+            previewImg.style.width = "100%";
+            previewImg.style.height = "100%";
+            previewImg.style.objectFit = "cover";
+            previewImg.style.display = "block";
+            setUserAvatar.appendChild(previewImg);
+        });
+    }
+
+    document.getElementById("saveProfileChangesButton").onclick = async function() {
+        let updatedFirstName = document.getElementById("editFirstName").value.trim();
+        let updatedLastName = document.getElementById("editLastName").value.trim();
+        let updatedBio = document.getElementById("editBio").value.trim();
 
         try {
-            let response = await fetch('/profile/update_bio', {
+            const bioRes = await fetch('/profile/update_bio', {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json'
+                    "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
                     userID: parseInt(userID),
@@ -88,98 +208,124 @@ document.addEventListener("DOMContentLoaded", async function() {
                 })
             });
 
-            let statusMsg = document.getElementById("bioStatusMessage");
-            if (response.ok) {
-                statusMsg.style.color = "green";
-                statusMsg.innerText = "Bio updated!";
-                statusMsg.style.display = "inline";
-                setTimeout(() => statusMsg.style.display = "none", 3000);
-            } else {
-                statusMsg.style.color = "red";
-                statusMsg.innerText = "Error updating bio.";
-                statusMsg.style.display = "inline";
-            }
-        } catch (error) {
-            console.error("Fetch operation failed completely inside browser:", error);
-        }
-    };
-
-    let selectedFile = null;
-     {
-        console.log("page is fully loaded");
-        const imageArea = document.getElementById("dragAndDrop");
-
-        imageArea.addEventListener("dragover", (e) => {
-            e.preventDefault();
-            e.dataTransfer.dropEffect = "copy";
-        });
-
-        imageArea.addEventListener("drop", (e) => {
-            e.preventDefault();
-            const items = Array.from(e.dataTransfer.items);
-            if (items.length === 0) {
+            if (!bioRes.ok) {
+                console.error("Bio failed:", bioRes.status, await bioRes.text());
+                alert("Error saving profile changes.");
                 return;
             }
 
-            items.forEach((item, i) => {
-                if (item.kind === "file") {
-                    const file = item.getAsFile();
+            const nameRes = await fetch('/profile/update_user_name', {
+                method: 'POST',
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    userID: parseInt(userID),
+                    given_name: updatedFirstName,
+                    surname: updatedLastName
+                })
+            });
 
-                    if (!file.type.startsWith("image/")) {
-                        alert("Please drop an image file.");
-                        return;
+            if (!nameRes.ok) {
+                console.error("Name failed:", nameRes.status, await nameRes.text());
+                alert("Error saving profile changes.");
+                return;
+            }
+
+            if (selectedFile) {
+                const formData = new FormData();
+                formData.append("userID", userID);
+                formData.append("profile_picture", selectedFile);
+
+                const pfpRes = await fetch('/profile/upload_profile_pic', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!pfpRes.ok) {
+                    console.error("PFP failed:", pfpRes.status, await pfpRes.text());
+                    alert("Error saving profile changes.");
+                    return;
+                }
+            }
+
+            const fullNameEl = document.getElementById("loggedInUserName");
+            if (fullNameEl && (updatedFirstName || updatedLastName)) {
+                fullNameEl.innerText = `${updatedFirstName} ${updatedLastName}`.trim();
+            }
+
+            const bioEl = document.getElementById("bio");
+            if (bioEl) bioEl.innerText = updatedBio;
+
+            let newSrc = null;
+
+            if (selectedFile) {
+                newSrc = URL.createObjectURL(selectedFile);
+                ["userPostPFP", "userPFP", "userAvatar"].forEach((id) => {
+                    const container = document.getElementById(id);
+                    if (container) {
+                        container.classList.remove("border", "border-teal-800");
+                        container.innerHTML = "";
+                        const img = document.createElement("img");
+                        img.src = newSrc;
+                        img.alt = `${updatedFirstName}'s profile picture`;
+                        img.style.width = "100%";
+                        img.style.height = "100%";
+                        img.style.objectFit = "cover";
+                        img.style.display = "block";
+
+                        container.appendChild(img);
                     }
+                });
+                selectedFile = null;
+                if (profileImageInput) profileImageInput.value = "";
+            }
 
-                    selectedFile = file;
+            document.querySelectorAll(".newsPost").forEach((postEl) => {
+                if (!postEl.querySelector(".postMenuWrapper")) return;
 
-                    const pfp = document.getElementById("loggedInUserProfilePic");
-                    pfp.src = URL.createObjectURL(file);
-                    pfp.alt = file.name;
-                    pfp.classList.remove("hidden");
+                if (fullNameEl && (updatedFirstName || updatedLastName)) {
+                    const authorEl = postEl.querySelector(".postAuthorName");
+                    if (authorEl) authorEl.textContent = fullNameEl.innerText;
+                }
 
-                    const saveButton = document.getElementById("uploadPfpButton");
-
-                    imageArea.insertBefore(pfp, saveButton);
+                if (newSrc) {
+                    const postAvatar = postEl.querySelector(".postAvatar");
+                    if (postAvatar) {
+                        postAvatar.innerHTML = "";
+                        const img = document.createElement("img");
+                        img.src = newSrc;
+                        img.alt = `${fullNameEl ? fullNameEl.innerText : "User"}'s profile picture`;
+                        img.style.width = "100%";
+                        img.style.height = "100%";
+                        img.style.objectFit = "cover";
+                        img.style.display = "block";
+                        postAvatar.appendChild(img);
+                    }
                 }
             });
-        });
-    };
 
-    document.getElementById("uploadPfpButton").onclick = async function() {
-            if (!selectedFile) {
-        alert("Please select an image first.");
-        return;
-    }
-        pfpImage = document.getElementById("loggedInUserProfilePic");
-        let updatedPFP = pfpImage.src;
-        let activeUserID = localStorage.getItem("loggedInUserId");
-
-        const formData = new FormData();
-        formData.append("userID", activeUserID);
-        formData.append("profile_picture", selectedFile);
-
-        try {
-            let response = await fetch('/profile/upload_profile_pic', {
-                method: 'POST',
-                body: formData
-            });
-
-            let statusMsg = document.getElementById("pfpStatusMessage");
-            if (response.ok) {
-                selectedFile = null;
-                statusMsg.style.color = "green";
-                statusMsg.innerText = "Profile picture updated!";
-                statusMsg.style.display = "inline";
-                setTimeout(() => statusMsg.style.display = "none", 3000);
-            } else {
-                statusMsg.style.color = "red";
-                statusMsg.innerText = "Error updating profile picture.";
-                statusMsg.style.display = "inline";
-            }
+            document.getElementById("editProfileModal").close();
         } catch (error) {
             console.error("Fetch operation failed completely inside browser:", error);
         }
     };
+
+    const menuBtn = document.querySelector(".profileMenuBtn");
+    const dropdown = document.querySelector(".profileMenuDropdown");
+    const editBtn = document.querySelector(".editProfileButton");
+
+    menuBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        document.querySelectorAll(".profileMenuDropdown").forEach(el => {
+            if (el !== dropdown) el.classList.add("hidden");
+        });
+        dropdown.classList.toggle("hidden");
+    });
+
+    document.addEventListener("click", () => {
+        document.querySelectorAll(".profileMenuDropdown").forEach(el => el.classList.add("hidden"));
+    });
 });
 
 document.getElementById("logoutButton").onclick = async function() {
@@ -200,6 +346,37 @@ document.getElementById("logoutButton").onclick = async function() {
     }
 };
 
+function updateRequestCount(count) {
+    const friendRequestCount = document.getElementById("requestCount");
+    if (friendRequestCount) {
+        friendRequestCount.textContent = `(${count})`;
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const friendsTabBtn = document.getElementById("friendsTabBtn");
+    const requestsTabBtn = document.getElementById("requestsTabBtn");
+    const friendsView = document.getElementById("friendsTab");
+    const requestsView = document.getElementById("requestsTab");
+
+    if (friendsTabBtn && requestsTabBtn) {
+        // Switch to Friends view
+        friendsTabBtn.addEventListener("click", () => {
+            friendsTabBtn.setAttribute("aria-pressed", "true");
+            requestsTabBtn.setAttribute("aria-pressed", "false");
+            friendsView.classList.remove("hidden");
+            requestsView.classList.add("hidden");
+        });
+
+        // Switch to Requests view
+        requestsTabBtn.addEventListener("click", () => {
+            requestsTabBtn.setAttribute("aria-pressed", "true");
+            friendsTabBtn.setAttribute("aria-pressed", "false");
+            requestsView.classList.remove("hidden");
+            friendsView.classList.add("hidden");
+        });
+    }
+});
 
 /* Load incoming friend requests */
 async function loadFriendRequests() {
@@ -215,6 +392,7 @@ async function loadFriendRequests() {
 
         const requests = await response.json();
         requestsList.innerHTML = "";
+        updateRequestCount(requests.length);
 
         if (requests.length === 0) {
             requestsList.textContent = "No pending friend requests.";
@@ -399,7 +577,6 @@ document.addEventListener("DOMContentLoaded", function() {
 
 /* Search users and send friend requests */
 document.addEventListener("DOMContentLoaded", function() {
-    const searchButton = document.getElementById("searchButton");
     const searchInput = document.getElementById("searchUsersBar");
     const searchResults = document.getElementById("searchResults");
 
@@ -541,8 +718,6 @@ if (status === "friends") {
         }
     }
 
-    searchButton.addEventListener("click", searchUsers);
-
     searchInput.addEventListener("keydown", function(event) {
         if (event.key === "Enter") {
             searchUsers();
@@ -550,9 +725,30 @@ if (status === "friends") {
     });
 
     document.addEventListener("click", function(event) {
-    if (!event.target.closest(".searchContainer")) {
+    if (!event.target.closest("#searchContainer")) {
         searchResults.classList.add("hidden");
     }
 });
 
+});
+
+const friendsModal = document.getElementById("friendsModal");
+const exitFriendsModal = document.getElementById("exitFriendsModal");
+exitFriendsModal.addEventListener("click", () => {
+    friendsModal.close();
+});
+const createPostModal = document.getElementById("createPostModal");
+const exitPostModal = document.getElementById("exitPostModal");
+exitPostModal.addEventListener("click", () => {
+    createPostModal.close();
+});
+const editProfileModal = document.getElementById("editProfileModal");
+const exitProfileModal = document.getElementById("exitProfileModal");
+exitProfileModal.addEventListener("click", () => {
+    editProfileModal.close();
+});
+const settingsModal = document.getElementById("settingsModal");
+const exitSettingsModal = document.getElementById("closeSettingsModal");
+exitSettingsModal.addEventListener("click", () => {
+    settingsModal.close();
 });

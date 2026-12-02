@@ -47,6 +47,10 @@ PROGRAMMER: Rishi Kathram
 
 PROGRAMMER: Rishi Kathram
 15NOV2026:  Added a route to search for users by name.
+
+PROGRAMMER: Mary Kemner
+30NOV2026:  Added a route to upload a user's first and last name.
+
 *************************************************************/
 #include <chrono>
 #include "ProfileRoutes.hpp"
@@ -118,6 +122,30 @@ crow::Blueprint createProfileBlueprint() {
         }
 
         return crow::response(200, "Bio updated successfully.");
+    });
+
+    CROW_BP_ROUTE(profileBlueprint, "/update_user_name").methods(crow::HTTPMethod::POST)([](const crow::request& req) {
+        auto jsonData = crow::json::load(req.body);
+        if (!jsonData || !jsonData.has("userID") || !jsonData.has("given_name") || !jsonData.has("surname")) {
+            return crow::response(400, "Missing information.");
+        }
+
+        unsigned int userID = jsonData["userID"].u();
+        std::string newGivenName = jsonData["given_name"].s();
+        std::string newSurname = jsonData["surname"].s();
+
+        User user = User::getUserByID(userID);
+        if (user.getUserID() == 0) {
+            return crow::response(404, "User not found.");
+        }
+
+        user.setGivenName(newGivenName);
+        user.setSurname(newSurname);
+        if (!user.saveToDatabase()) {
+            return crow::response(500, "Failed to update name in database.");
+        }
+
+        return crow::response(200, "Name updated successfully.");
     });
 
     CROW_BP_ROUTE(profileBlueprint, "/upload_profile_pic").methods(crow::HTTPMethod::POST)([](const crow::request& req) {

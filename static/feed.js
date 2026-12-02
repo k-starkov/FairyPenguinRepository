@@ -36,7 +36,6 @@ PROGRAMMER: Kristofer Starkov
 14NOV2026:  Created initial feed.js to assist with making the post feed for the homepage.
             Updated feed.js to match our homePage.html and styles.css class/variable names.
 
-PROGRAMMER: Kristofer Starkov
 15NOV2026:  Fixed a bug where the user initials were defaulting to "U".
             Added a helper function to transform post times into elapsed time since creation.
             Updated the innerHTML 'postCard' to look more appealing.
@@ -45,12 +44,17 @@ PROGRAMMER: Kristofer Starkov
             Added scrolling pagination.
             Refactored to comply with massive recent merges, and tailwindcss
 
-PROGRAMMER: Kristofer Starkov
 17NOV2026:  Added a feature to use a users profile picture as their avatar.
 
+PROGRAMMER: Mary Kemner
+19NOV2026:  Fixed slight stylization to post containers.
+            
 PROGRAMMER: Kristofer Starkov
 21NOV2026:  Updated to 
-            
+
+PROGRAMMER: Mary Kemner
+29NOV2026:  Updated create post functionality to include and display images that 
+            were uploaded with a file picker.
 *************************************************************/
 
 // can replace this with the SessionManager cookies class when that is finished.
@@ -59,7 +63,8 @@ function getLoggedInUser() {
     return {
         userID: Number(localStorage.getItem("loggedInUserId") || storedUser.userID || localStorage.getItem("userID")),
         given_name: storedUser.given_name || "",
-        surname: storedUser.surname || ""
+        surname: storedUser.surname || "",
+        profile_picture: storedUser.profile_picture || ""
     };
 }
 
@@ -96,11 +101,34 @@ const postsContainer = document.getElementById("postsContainer");
 const feedLoadingMessage = document.getElementById("feedLoadingMessage");
 const newPostContent = document.getElementById("newPostContent");
 const createPostButton = document.getElementById("createPostButton");
+const addImageIcon = document.getElementById("addImageIcon");
+const postImageInput = document.getElementById("postImageInput");
+const imageFileName = document.getElementById("imageFileName");
+
+if (addImageIcon && postImageInput) {
+    addImageIcon.addEventListener("click", () => {
+        postImageInput.click();
+    });
+
+    postImageInput.addEventListener("change", () => {
+        const files = Array.from(postImageInput.files);
+        if (files.length === 0) {
+            document.getElementById("imageFileName").innerHTML = "";
+            return;
+        }
+
+        let resultString = "";
+        files.forEach((file, i) => {
+            resultString = `${resultString}${i > 0 ? ", " : ""}${file.name}`;
+            document.getElementById("imageFileName").innerHTML = resultString;
+        });
+    });
+}
 
 function createPostElement(post) {
     const currentUser = getLoggedInUser();
     const article = document.createElement("article");
-    article.className = "newsPost border-2 border-gray-600 rounded-lg p-4 mt-6 w-[90%] h-auto bg-white text-left";
+    article.className = "newsPost border-2 border-[rgb(197,220,221)] shadow-[0_0_15px_rgba(0,0,0,0.1)] rounded-lg p-4 mt-4 w-full h-auto bg-white text-left";
     article.id = `post-${post.postID}`;
 
     const fullName = `${post.given_name || "User"} ${post.surname || ""}`.trim();
@@ -111,22 +139,33 @@ function createPostElement(post) {
     article.innerHTML = `
         <header class="postHeader flex flex-row items-center justify-between mb-4">
             <div class="flex flex-row items-center gap-4">
-                <div class="postAvatar w-[3em] h-[3em] rounded-lg border-1 border-gray-600 bg-gray-200 flex items-center justify-center font-bold overflow-hidden shrink-0"></div>
+                <div class="postAvatar w-[3em] h-[3em] rounded-full  bg-gray-200 flex items-center justify-center font-bold overflow-hidden shrink-0"></div>
                 <div>
-                    <h4 class="postAuthorName font-bold"></h4>
-                    <span class="postTimestamp text-xs text-gray-500"></span>
+                    <h4 class="postAuthorName font-bold text-gray-700"></h4>
+                    <span class="postTimestamp text-xs text-[rgb(106,125,126)]"></span>
                 </div>
             </div>
         </header>
 
         <div class="postContent my-2">
-            <p class="postBody text-left"></p>
+            <p class="postBody text-left text-gray-700 whitespace-pre-line"></p>
         </div>
 
+        <svg width="0" height="0" class="absolute" aria-hidden="true">
+            <defs>
+                <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+            </defs>
+        </svg>
+
         <footer class="postInteractions flex flex-row items-center gap-2 mt-4">
-            <input type="text" placeholder="Write a comment..." class="border-1 border-gray-600 rounded-lg px-2 flex-1">
-            <button type="button" class="commentButton border-1 border-gray-600 rounded-lg px-2 bg-gray-300 cursor-pointer">Comment</button>
-            <button type="button" class="likeButton border-1 border-gray-600 rounded-lg px-2 bg-gray-300 cursor-pointer">Like</button>
+            <button type="button" class="commentButton flex flex-row gap-2 items-center justify-center text-gray-900 align-items bg-linear-to-r from-teal-300 to-[rgb(18,218,218)] rounded-full px-4 cursor-pointer py-1">
+                <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-chat"/></svg>
+                Comment
+            </button>
+            <button type="button" class="likeButton flex flex-row gap-2 items-center justify-center text-gray-900 align-items bg-linear-to-r from-teal-300 to-[rgb(18,218,218)] rounded-full px-4 cursor-pointer py-1">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" style="width: 1.5em;height: 1.5em;vertical-align: middle;fill: #000000;overflow: hidden;" version="1.1" viewBox="0 0 1024 1024"><path d="M608 256a53.333333 53.333333 0 0 0-106.666667 0v42.666667a202.666667 202.666667 0 0 1-170.666666 200.106666V725.333333A96 96 0 0 0 426.666667 821.333333h298.666666l2.730667 0.128c7.381333 0.64 16.810667-2.048 26.794667-12.032 10.282667-10.282667 19.541333-27.008 24.661333-48.725333l41.685333-208.64A53.248 53.248 0 0 0 768 501.333333h-128a32 32 0 0 1-32-32V256zM160 810.666667a10.666667 10.666667 0 0 0 10.666667 10.666666h85.333333a10.666667 10.666667 0 0 0 10.666667-10.666666v-309.333334H170.666667a10.666667 10.666667 0 0 0-10.666667 10.666667v298.666667z m512-373.333334H768A117.333333 117.333333 0 0 1 885.333333 554.666667c0 2.133333-0.213333 4.224-0.64 6.314666l-42.666666 213.333334-0.213334 0.981333c-7.168 30.592-21.205333 58.88-41.685333 79.36-20.224 20.224-46.506667 32.341333-75.093333 30.677333H426.666667c-38.698667 0-75.946667-14.08-104.96-39.253333a74.581333 74.581333 0 0 1-65.706667 39.253333H170.666667A74.666667 74.666667 0 0 1 96 810.666667v-298.666667A74.666667 74.666667 0 0 1 170.666667 437.333333h128A138.666667 138.666667 0 0 0 437.333333 298.666667V256a117.333333 117.333333 0 0 1 234.666667 0v181.333333z" fill="#051531" /></svg>
+                Like
+            </button>
         </footer>
     `;
 
@@ -153,14 +192,32 @@ function createPostElement(post) {
     article.querySelector(".postTimestamp").textContent = timeAgo(post.created_at);
     article.querySelector(".postBody").textContent = post.content || "";
 
+    const postContentEl = article.querySelector(".postContent");
+    const mediaList = Array.isArray(post.media)
+        ? post.media
+        : (post.media_url || post.image_url || post.media ? [post.media_url || post.image_url || post.media] : []);
+
+    mediaList.forEach(mediaItem => {
+        const rawSrc = typeof mediaItem === "string" ? mediaItem : (mediaItem.mediaURL || mediaItem.media_url || mediaItem.url || mediaItem.file_path || mediaItem.path);
+        if (!rawSrc) {
+            return;
+        }
+
+        const postImg = document.createElement("img");
+        postImg.src = rawSrc.replace(/^\.\//, "/");
+        postImg.alt = "Post attachment";
+        postImg.className = "mt-3 rounded-lg max-h-96 w-auto max-w-full object-contain";
+        postContentEl.appendChild(postImg);
+    });    
+
     if (Number(post.userID) === currentUser.userID) {
         const menuWrapper = document.createElement("div");
         menuWrapper.className = "postMenuWrapper relative";
 
         menuWrapper.innerHTML = `
             <button type="button" class="postMenuBtn px-2 font-bold cursor-pointer" aria-label="Post options">&#8942;</button>
-            <div class="postMenuDropdown hidden absolute left-1/2 -translate-x-1/2 mt-2 bg-white border-1 border-gray-600 rounded-lg shadow-lg z-10">
-                <button type="button" class="deletePostButton px-4 py-2 text-left cursor-pointer">Delete</button>
+            <div class="postMenuDropdown hidden absolute left-1/2 -translate-x-1/2 mt-2 bg-white border border-[rgb(197,220,221)] rounded-lg shadow-lg z-10">
+                <button type="button" class="deletePostButton px-4 py-2 text-left cursor-pointer text-gray-700">Delete</button>
             </div>
         `;
 
@@ -231,8 +288,7 @@ async function loadMorePosts() {
 if (createPostButton && newPostContent) {
     createPostButton.addEventListener("click", async () => {
         const content = newPostContent.value.trim();
-        const mediaInput = document.getElementById("newPostMedia");
-        const hasFiles = mediaInput && mediaInput.files && mediaInput.files.length > 0;
+        const hasFiles = postImageInput && postImageInput.files && postImageInput.files.length > 0;
 
         if (!content && !hasFiles) {
             return;
@@ -244,9 +300,7 @@ if (createPostButton && newPostContent) {
             formData.append("content", content);
         }
         if (hasFiles) {
-            for (const file of mediaInput.files) {
-                formData.append("media", file);
-            }
+            formData.append("media", postImageInput.files[0]);
         }
 
         createPostButton.disabled = true;
@@ -278,7 +332,10 @@ if (createPostButton && newPostContent) {
             postsContainer.prepend(createPostElement(createdPost));
             offset += 1;
             newPostContent.value = "";
-            if (mediaInput) mediaInput.value = "";
+            if (postImageInput) postImageInput.value = "";
+            if (imageFileName) imageFileName.textContent = "";
+            const createPostModal = document.getElementById("createPostModal");
+            createPostModal.close();
         } catch (error) {
             console.error("Failed to create post:", error);
         } finally {
