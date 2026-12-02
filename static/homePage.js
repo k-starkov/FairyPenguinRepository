@@ -70,6 +70,12 @@ PROGRAMMER: Mary Kemner
             Added functionality to open and close edit profile and settings modals
             when clicking on their respective buttons.
 
+1DEC2026:   Added functionality to allow video file uploads for create post.
+            Added clear button to clear text content and image/video when
+            creating a post.
+
+2DEC2026:   Removed message button next to friends in friends list.
+
 *************************************************************/
 document.addEventListener("DOMContentLoaded", async function() {
     let userID = localStorage.getItem("loggedInUserId");
@@ -108,7 +114,7 @@ document.addEventListener("DOMContentLoaded", async function() {
             userAvatar.className = "w-20 h-20 lg:h-30 lg:w-30 overflow-hidden shrink-0 flex items-center justify-center rounded-full text-teal-800";
             userAvatar.innerHTML = "";
             const setUserAvatar = document.getElementById("userAvatar");
-            setUserAvatar.className = "w-15 h-15 lg:h-20 lg:w-20 overflow-hidden shrink-0 flex items-center justify-center rounded-full text-teal-800";
+            setUserAvatar.className = "w-30 h-30 lg:h-20 lg:w-20 overflow-hidden shrink-0 flex items-center justify-center rounded-full text-teal-800";
             setUserAvatar.innerHTML = "";
 
             if (user.profile_picture) {
@@ -155,6 +161,8 @@ document.addEventListener("DOMContentLoaded", async function() {
     }
 
     let selectedFile = null;
+    let clearPicture = false;
+    const clearPfpButton = document.getElementById("clearPfpButton");
     const changePfpButton = document.getElementById("changePfpButton");
     const profileImageInput = document.getElementById("profileImageInput");
     const setUserAvatar = document.getElementById("userAvatar");
@@ -188,6 +196,18 @@ document.addEventListener("DOMContentLoaded", async function() {
             previewImg.style.objectFit = "cover";
             previewImg.style.display = "block";
             setUserAvatar.appendChild(previewImg);
+        });
+    }
+
+    if (clearPfpButton) {
+        clearPfpButton.addEventListener("click", () => {
+            selectedFile = null;
+            if (profileImageInput) profileImageInput.value = "";
+            clearPicture = true;
+
+            const first = document.getElementById("editFirstName").value.trim();
+            const last = document.getElementById("editLastName").value.trim();
+            setInitialsAvatar(document.getElementById("userAvatar"), getInitials(first, last), "text-2xl lg:text-4xl");
         });
     }
 
@@ -249,6 +269,20 @@ document.addEventListener("DOMContentLoaded", async function() {
                 }
             }
 
+            if (clearPicture) {
+                const clearRes = await fetch('/profile/remove_profile_pic', {
+                    method: 'POST',
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ userID: parseInt(userID) })
+                });
+
+                if (!clearRes.ok) {
+                    console.error("Clear PFP failed:", clearRes.status, await clearRes.text());
+                    alert("Error saving profile changes.");
+                    return;
+                }
+            }
+
             const fullNameEl = document.getElementById("loggedInUserName");
             if (fullNameEl && (updatedFirstName || updatedLastName)) {
                 fullNameEl.innerText = `${updatedFirstName} ${updatedLastName}`.trim();
@@ -279,6 +313,27 @@ document.addEventListener("DOMContentLoaded", async function() {
                 });
                 selectedFile = null;
                 if (profileImageInput) profileImageInput.value = "";
+            }
+
+            if (clearPicture) {
+                const initials = getInitials(updatedFirstName, updatedLastName);
+                setInitialsAvatar(document.getElementById("userPostPFP"), initials, "text-xl");
+                setInitialsAvatar(document.getElementById("userPFP"), initials, "text-3xl lg:text-5xl");
+                setInitialsAvatar(document.getElementById("userAvatar"), initials, "text-2xl lg:text-4xl");
+
+                const pfp = document.getElementById("loggedInUserProfilePic");
+                if (pfp) {
+                    pfp.removeAttribute("src");
+                    pfp.classList.add("hidden");
+                }
+
+                document.querySelectorAll(".newsPost").forEach((postEl) => {
+                    if (!postEl.querySelector(".postMenuWrapper")) return;
+                    const postAvatar = postEl.querySelector(".postAvatar");
+                    if (postAvatar) postAvatar.textContent = initials;
+                });
+
+                clearPicture = false;
             }
 
             document.querySelectorAll(".newsPost").forEach((postEl) => {
@@ -327,6 +382,63 @@ document.addEventListener("DOMContentLoaded", async function() {
         document.querySelectorAll(".profileMenuDropdown").forEach(el => el.classList.add("hidden"));
     });
 });
+
+const avatarCache = new Map();
+
+function createAvatar(person, userID) {
+    const avatar = document.createElement("span");
+    avatar.className = "list-avatar";
+
+    const initials = (
+        (person.given_name || "").charAt(0) + (person.surname || "").charAt(0)
+    ).toUpperCase();
+    avatar.textContent = initials;
+
+    function showPicture(path) {
+        const img = document.createElement("img");
+        img.alt = "";
+        img.src = path.replace("./profile_pictures/", "/profile/pictures/");
+        img.onerror = function() {
+            img.remove();
+            avatar.textContent = initials;
+        };
+        avatar.textContent = "";
+        avatar.appendChild(img);
+    }
+
+    if (person.profile_picture) {
+        showPicture(person.profile_picture);
+    } else if (avatarCache.has(userID)) {
+        const cached = avatarCache.get(userID);
+        if (cached) showPicture(cached);
+    } else {
+        avatarCache.set(userID, null);
+        fetch(`/profile/${userID}`)
+            .then(res => (res.ok ? res.json() : null))
+            .then(user => {
+                if (user && user.profile_picture) {
+                    avatarCache.set(userID, user.profile_picture);
+                    showPicture(user.profile_picture);
+                }
+            })
+            .catch(() => {});
+    }
+
+    return avatar;
+}
+
+function getInitials(first, last) {
+    return `${(first || "U").charAt(0)}${(last || "").charAt(0)}`.toUpperCase();
+}
+
+function setInitialsAvatar(container, initials, sizeClasses) {
+    if (!container) return;
+    container.innerHTML = "";
+    const span = document.createElement("span");
+    span.className = `${sizeClasses} font-bold leading-none select-none`;
+    span.textContent = initials;
+    container.appendChild(span);
+}
 
 document.getElementById("logoutButton").onclick = async function() {
     try {
@@ -401,30 +513,35 @@ async function loadFriendRequests() {
 
         for (const request of requests) {
             const item = document.createElement("li");
-            item.className = "mt-3 border-1 border-gray-600 rounded-lg p-2 bg-gray-200";
+            item.className = "list-card";
 
-            const name = document.createElement("p");
+            const name = document.createElement("span");
+            name.className = "list-name truncate";
             name.textContent = `${request.given_name} ${request.surname}`;
+
+            const actions = document.createElement("div");
+            actions.className = "list-actions";
 
             const acceptButton = document.createElement("button");
             acceptButton.textContent = "Accept";
-            acceptButton.className = "bg-gray-300 border-1 rounded-lg p-2 m-1 cursor-pointer";
-
-            const declineButton = document.createElement("button");
-            declineButton.textContent = "Decline";
-            declineButton.className = "bg-gray-300 border-1 rounded-lg p-2 m-1 cursor-pointer";
-
+            acceptButton.className = "list-btn list-btn-primary";
             acceptButton.onclick = async function() {
                 await respondToFriendRequest("accept", request.senderID);
             };
 
+            const declineButton = document.createElement("button");
+            declineButton.textContent = "Decline";
+            declineButton.className = "list-btn list-btn-danger";
             declineButton.onclick = async function() {
                 await respondToFriendRequest("decline", request.senderID);
             };
 
+            actions.appendChild(acceptButton);
+            actions.appendChild(declineButton);
+
+            item.appendChild(createAvatar(request, request.senderID));
             item.appendChild(name);
-            item.appendChild(acceptButton);
-            item.appendChild(declineButton);
+            item.appendChild(actions);
             requestsList.appendChild(item);
         }
     } catch (error) {
@@ -481,53 +598,30 @@ async function loadFriends() {
 
         for (const friend of friends) {
             const item = document.createElement("li");
+            item.className = "list-card";
 
-            item.textContent =
-            friend.given_name + " " + friend.surname;
+            const name = document.createElement("span");
+            name.className = "list-name truncate";
+            name.textContent = friend.given_name + " " + friend.surname;
 
-            item.style.backgroundColor = "#e5e7eb";
-            item.style.border = "1px solid #6b7280";
-            item.style.borderRadius = "8px";
-            item.style.padding = "10px";
-            item.style.margin = "15px auto";
-            item.style.width = "85%";
-            item.style.textAlign = "center";
-            item.style.boxSizing = "border-box";
+            const actions = document.createElement("div");
+            actions.className = "list-actions";
 
-            item.style.listStyle = "none";
-
-            // Create Remove Friend button
             const removeButton = document.createElement("button");
-
+            removeButton.type = "button";
             removeButton.textContent = "Remove";
-            removeButton.style.display = "inline-block";
-            removeButton.style.marginLeft = "8px";
-            removeButton.style.padding = "4px 10px";
-            removeButton.style.backgroundColor = "#d1d5db";
-            removeButton.style.border = "1px solid #6b7280";
-            removeButton.style.borderRadius = "5px";
-            removeButton.style.cursor = "pointer";
-            removeButton.style.fontSize = "12px";
-
-            // Remove the selected friend
+            removeButton.className = "list-btn list-btn-danger";
             removeButton.onclick = function() {
                 removeFriend(friend.friendID);
-};
+            };
 
-            item.style.display = "flex";
-            item.style.alignItems = "center";
-            item.style.justifyContent = "space-between";
-            item.style.gap = "6px";
-            item.style.overflowWrap = "anywhere";
+            actions.appendChild(removeButton);
 
-            // Add Remove button next to friend name
-            item.appendChild(removeButton);
-
-            // Add friend to Friends List
+            item.appendChild(createAvatar(friend, friend.friendID));
+            item.appendChild(name);
+            item.appendChild(actions);
             friendsList.appendChild(item);
-
-
-}
+        }
 
     } catch (error) {
         console.error("Error loading friends:", error);
@@ -699,13 +793,9 @@ if (status === "friends") {
 
 
 
-            const avatar = document.createElement("div");
-            avatar.className = "search-result-avatar";
-            avatar.textContent = (
-                (user.given_name || "").charAt(0) +
-                (user.surname || "").charAt(0)
-             ).toUpperCase();
 
+
+                item.appendChild(createAvatar(user, user.userID));
                 item.appendChild(userName);
                 item.appendChild(addButton);
                 searchResults.appendChild(item);
@@ -752,3 +842,122 @@ const exitSettingsModal = document.getElementById("closeSettingsModal");
 exitSettingsModal.addEventListener("click", () => {
     settingsModal.close();
 });
+
+const THEME_KEY = "vibenest-theme";
+let theme = { scheme: "graphite", mode: "light" };
+
+const CARD_SELECTED = ["border-[#14B8A6]", "forest:border-[#10B981]", "bg-[#5EEAD4]/15", "forest:bg-[#6EE7B7]/15"];
+const MODE_ACTIVE = ["bg-linear-to-br", "from-[#14B8A6]", "forest:from-[#10B981]", "to-[#0D9488]", "forest:to-[#059669]", "border-[#0D9488]", "forest:border-[#059669]", "text-white"];
+
+function updateSchemeCards() {
+    settingsModal.querySelectorAll("[data-scheme-card]").forEach(function(card) {
+        let isSelected = card.dataset.schemeCard === theme.scheme;
+
+        "border-[#0D9488]/25 forest:border-[#059669]/25".split(" ").forEach(function(c) { card.classList.toggle(c, !isSelected); });
+        CARD_SELECTED.forEach(function(c) { card.classList.toggle(c, isSelected); });
+
+        let check = card.querySelector("[data-check]");
+        check.classList.toggle("hidden", !isSelected);
+        check.classList.toggle("grid", isSelected);
+
+        card.querySelectorAll("[data-mode]").forEach(function(button) {
+            let isActive = isSelected && button.dataset.mode === theme.mode;
+
+            "bg-[#5EEAD4]/20 forest:bg-[#6EE7B7]/20".split(" ").forEach(function(c) { button.classList.toggle(c, !isActive); });
+            MODE_ACTIVE.forEach(function(c) { button.classList.toggle(c, isActive); });
+        });
+    });
+}
+
+function applyTheme() {
+    let root = document.documentElement;
+
+    root.classList.toggle("dark", theme.mode === "dark");
+    // the scheme name goes on <html>, the forest: classes and CSS read it
+    root.dataset.scheme = theme.scheme;
+    updateSchemeCards();
+}
+
+function saveTheme() {
+    try {
+        localStorage.setItem(THEME_KEY, JSON.stringify(theme));
+    } catch (error) {
+        // storage can be unavailable, the theme just won't be remembered
+    }
+}
+
+function loadTheme() {
+    try {
+        let saved = JSON.parse(localStorage.getItem(THEME_KEY));
+
+        if (saved && (saved.scheme === "graphite" || saved.scheme === "forest") &&
+            (saved.mode === "light" || saved.mode === "dark")) {
+            theme = saved;
+        }
+    } catch (error) {
+        // nothing saved yet
+    }
+
+    applyTheme();
+}
+
+settingsModal.querySelectorAll("[data-scheme-card]").forEach(function(card) {
+    card.addEventListener("click", function(event) {
+        let modeButton = event.target.closest("[data-mode]");
+
+        theme = {
+            scheme: card.dataset.schemeCard,
+            mode: modeButton ? modeButton.dataset.mode : theme.mode
+        };
+
+        applyTheme();
+        saveTheme();
+    });
+});
+
+loadTheme();
+
+const removeImageButton = document.getElementById("removeImageButton");
+
+function updateClearButtonVisibility() {
+    if (!removeImageButton) return;
+    const hasText = newPostContent && newPostContent.value.trim().length > 0;
+    const hasFile = postImageInput && postImageInput.files && postImageInput.files.length > 0;
+}
+
+function clearCreatePostFields() {
+    if (newPostContent) {
+        newPostContent.value = "";
+    }
+    if (postImageInput) {
+        postImageInput.value = "";
+    }
+    if (imageFileName) {
+        imageFileName.textContent = "Upload Image/Video";
+    }
+    updateClearButtonVisibility();
+}
+
+if (newPostContent) {
+    newPostContent.addEventListener("input", updateClearButtonVisibility);
+}
+
+if (addImageIcon && postImageInput) {
+    addImageIcon.addEventListener("click", () => {
+        postImageInput.click();
+    });
+
+    postImageInput.addEventListener("change", () => {
+        const files = Array.from(postImageInput.files || []);
+        if (imageFileName) {
+            imageFileName.textContent = files.length > 0
+                ? files.map(file => file.name).join(", ")
+                : "Upload Image/Video";
+        }
+        updateClearButtonVisibility();
+    });
+}
+
+if (removeImageButton) {
+    removeImageButton.addEventListener("click", clearCreatePostFields);
+}
