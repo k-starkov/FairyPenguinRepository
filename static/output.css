@@ -7,6 +7,8 @@
     sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
     monospace;
+    --color-red-50: oklch(97.1% 0.013 17.38);
+    --color-red-300: oklch(80.8% 0.114 19.571);
     --color-red-400: oklch(70.4% 0.191 22.216);
     --color-red-500: oklch(63.7% 0.237 25.331);
     --color-red-600: oklch(57.7% 0.245 27.325);
@@ -220,6 +222,9 @@
   .pointer-events-none {
     pointer-events: none;
   }
+  .invisible {
+    visibility: hidden;
+  }
   .absolute {
     position: absolute;
   }
@@ -270,6 +275,9 @@
   }
   .bottom-0 {
     bottom: 0px;
+  }
+  .bottom-1 {
+    bottom: var(--spacing);
   }
   .left-0 {
     left: 0px;
@@ -566,6 +574,12 @@
   }
   .min-h-0 {
     min-height: 0px;
+  }
+  .min-h-\[1\.25rem\] {
+    min-height: 1.25rem;
+  }
+  .min-h-\[1\.75rem\] {
+    min-height: 1.75rem;
   }
   .min-h-\[5em\] {
     min-height: 5em;
@@ -883,6 +897,9 @@
   .border-gray-600 {
     border-color: var(--color-gray-600);
   }
+  .border-red-300 {
+    border-color: var(--color-red-300);
+  }
   .border-red-500\/60 {
     border-color: color-mix(in srgb, oklch(63.7% 0.237 25.331) 60%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
@@ -936,6 +953,9 @@
   }
   .bg-gray-300 {
     background-color: var(--color-gray-300);
+  }
+  .bg-red-50 {
+    background-color: var(--color-red-50);
   }
   .bg-red-500\/10 {
     background-color: color-mix(in srgb, oklch(63.7% 0.237 25.331) 10%, transparent);
@@ -1204,6 +1224,9 @@
   .py-0\.5 {
     padding-block: calc(var(--spacing) * 0.5);
   }
+  .py-1 {
+    padding-block: var(--spacing);
+  }
   .py-1\.5 {
     padding-block: calc(var(--spacing) * 1.5);
   }
@@ -1215,6 +1238,9 @@
   }
   .py-3 {
     padding-block: calc(var(--spacing) * 3);
+  }
+  .py-6 {
+    padding-block: calc(var(--spacing) * 6);
   }
   .py-\[4px\] {
     padding-block: 4px;
@@ -1245,6 +1271,9 @@
   }
   .pr-3 {
     padding-right: calc(var(--spacing) * 3);
+  }
+  .pb-1 {
+    padding-bottom: var(--spacing);
   }
   .pb-2 {
     padding-bottom: calc(var(--spacing) * 2);
@@ -1722,17 +1751,26 @@
     .md\:mt-0 {
       margin-top: 0px;
     }
+    .md\:mt-2 {
+      margin-top: calc(var(--spacing) * 2);
+    }
     .md\:mt-3 {
       margin-top: calc(var(--spacing) * 3);
     }
     .md\:mt-4 {
       margin-top: calc(var(--spacing) * 4);
     }
+    .md\:-mb-2 {
+      margin-bottom: calc(var(--spacing) * -2);
+    }
     .md\:mb-1 {
       margin-bottom: var(--spacing);
     }
     .md\:hidden {
       display: none;
+    }
+    .md\:h-\[calc\(100dvh-30px\)\] {
+      height: calc(100dvh - 30px);
     }
     .md\:max-h-\[calc\(100dvh-50px\)\] {
       max-height: calc(100dvh - 50px);
@@ -1758,6 +1796,9 @@
     }
     .md\:px-6 {
       padding-inline: calc(var(--spacing) * 6);
+    }
+    .md\:py-5 {
+      padding-block: calc(var(--spacing) * 5);
     }
     .md\:pt-0 {
       padding-top: 0px;
