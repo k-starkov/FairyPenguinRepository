@@ -19,19 +19,25 @@ PROGRAMMER: Rishi Kathram
             API endpoints for our backend service.
 
 PROGRAMMER: Kristofer Starkov
-8NOV2026:   Adjusted the "response.ok" to allow localStorage for user session,
+08NOV2026:   Adjusted the "response.ok" to allow localStorage for user session,
             and adjusted the JavaScript to check if the server responded
             with status codes rather than the backend serving 'success' messages.
 
 PROGRAMMER: Andrew Ngo
 01DEC2026:  Removed light/dark mode toggle
 
+PROGRAMMER: Kristofer Starkov
+02DEC2026:  Added an invisible error message to the login form that
+            appears when a user enters erroneous data into the form.
+
 **********************************************************************/
 
 let form = document.getElementById("login-form");
+let errorText = document.getElementById("login-error");
 
 form.onsubmit = async function(event) {
     event.preventDefault();
+    errorText.classList.add("invisible");
 
     let email = document.getElementById("email").value;
     let password = document.getElementById("password").value;
@@ -53,13 +59,14 @@ form.onsubmit = async function(event) {
         if (response.ok) {
             let userData = await response.json();
             localStorage.setItem("loggedInUserId", userData.userID);
-            alert("Login successful!");
             window.location.href = "/home";
         } else {
             let errorMessage = await response.text();
-            alert(errorMessage || "Invalid email or password");
+            errorText.textContent = errorMessage || "Invalid email or password.";
+            errorText.classList.remove("invisible");
         }
     } catch (error) {
-        alert("Cannot connect to the server");
+        errorText.textContent = "Cannot connect to the server.";
+        errorText.classList.remove("invisible");
     }
 };

@@ -53,6 +53,11 @@ PROGRAMMER: Kristofer Starkov
 PROGRAMMER: Mary Kemner
 29NOV2026:  Updated create post functionality to include and display images/videos that
             were uploaded with a file picker.
+
+PROGRAMMER: Kristofer Starkov
+02DEC2026:  Added the ability to upload and display multiple images/videos for a single post.
+            Must select them from the file picker together.
+            
 *************************************************************/
 
 function getLoggedInUser() {
@@ -558,7 +563,9 @@ if (createPostButton && newPostContent) {
             formData.append("content", content);
         }
         if (hasFiles) {
-            formData.append("media", postImageInput.files[0]);
+            for (let i = 0; i < postImageInput.files.length; i++) {
+                formData.append("media", postImageInput.files[i]);
+            }
         }
 
         createPostButton.disabled = true;
