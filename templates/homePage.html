@@ -72,6 +72,9 @@ PROGRAMMER: Mary Kemner
             creating a post.
             Updated UI and modals to be more consistent with message UI.
 
+PROGRAMMER: Kristofer Starkov
+02DEC2026:  Added ability to upload multiple images/videos for a single post.
+
 ---------------------------------------------------------------------->
 
 <!DOCTYPE html>
@@ -456,7 +459,7 @@ PROGRAMMER: Mary Kemner
                     <button type="button" id="addImageIcon" aria-label="Add image" class="icon-btn accent grid place-items-center size-11 shrink-0 rounded-full text-3xl">
                         <svg class="size-[1em]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-image"/></svg>
                     </button>
-                    <input type="file" id="postImageInput" accept="image/*,video/*" class="hidden">
+                    <input type="file" id="postImageInput" multiple accept="image/*,video/*" class="hidden">
                     <span id="imageFileName" class="muted text-sm truncate">Upload Image/Video</span>
                 </div>
                 <button type="button" id="removeImageButton" class="btn-primary lg:text-xl rounded-full px-4 lg:px-5 py-2 font-semibold shrink-0 whitespace-nowrap">Clear</button>
