@@ -117,6 +117,7 @@ CREATE TABLE `vibenest_db`.`messages` (
     `receiverID` INT UNSIGNED NOT NULL,
     `content` TEXT DEFAULT NULL,
     `is_read` BOOLEAN NOT NULL DEFAULT FALSE,
+    `is_deleted` BOOLEAN NOT NULL DEFAULT FALSE,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`messageID`),
     CONSTRAINT `fk_messages_sender` FOREIGN KEY (`senderID`) 

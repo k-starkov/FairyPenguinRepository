@@ -353,7 +353,20 @@ if (fieldName == "media" && !part.body.empty()) {
                     savedImage.mediaURL.substr(
                         std::string("/uploads/messages/").size()
                     );
+            // Send the image to the receiver in real time
+            std::string response = result.dump();
 
+{
+                    std::lock_guard<std::mutex> lock(usersMutex);
+
+                    auto it = connectedUsers.find(receiverID);
+
+                    if (it != connectedUsers.end()) {
+                        for (auto* user : it->second) {
+                        user->send_text(response);
+        }
+    }
+}
                 
 
                 
@@ -502,7 +515,7 @@ if (fieldName == "media" && !part.body.empty()) {
             std::unique_ptr<sql::PreparedStatement> statement(
                 connection->prepareStatement(
                     
-                    "SELECT m.messageID, m.senderID, m.receiverID, m.content "
+                    "SELECT m.messageID, m.senderID, m.receiverID, m.content, m.is_deleted "
                     "FROM messages m "
                     "WHERE ((m.senderID = ? AND m.receiverID = ?) "
                     "OR (m.senderID = ? AND m.receiverID = ?)) "
@@ -541,12 +554,23 @@ if (fieldName == "media" && !part.body.empty()) {
                 messages[index]["receiverID"] =
                     results->getInt("receiverID");
 
-                messages[index]["content"] =
-    results->isNull("content")
-    ? ""
-    : results->getString("content").asStdString();
+                bool isDeleted = results->getBoolean("is_deleted");
+
+messages[index]["is_deleted"] = isDeleted;
+
+messages[index]["content"] =
+    isDeleted
+    ? "Message was deleted"
+    : (results->isNull("content")
+        ? ""
+        : results->getString("content").asStdString());
 
 // Load the image attached to this message
+
+if (isDeleted) {
+    index++;
+    continue;
+}
 int messageID = results->getInt("messageID");
 
 std::unique_ptr<sql::PreparedStatement> mediaStatement(
@@ -785,7 +809,146 @@ index++;
             return crow::response(500, "Database error.");
         }
     });
+        // Delete an individual message for both users
+CROW_ROUTE(app, "/api/messages/delete-message/<int>")
+.methods(crow::HTTPMethod::POST)
+([](const crow::request& req, int messageID) {
 
+    int userID = SessionManager::getLoggedInUserID(req);
+
+    if (userID <= 0) {
+        return crow::response(401, "Please log in first.");
+    }
+
+    if (messageID <= 0) {
+        return crow::response(400, "Invalid message.");
+    }
+
+    try {
+        Database db;
+        auto connection = db.getConnection();
+
+        connection->setAutoCommit(false);
+
+        std::vector<std::string> mediaFiles;
+        int receiverID = 0;
+
+        try {
+            // Check that the message belongs to the logged-in user
+            std::unique_ptr<sql::PreparedStatement> checkMessage(
+                connection->prepareStatement(
+                    "SELECT receiverID FROM messages "
+                    "WHERE messageID = ? AND senderID = ? "
+                    "FOR UPDATE"
+                )
+            );
+
+            checkMessage->setInt(1, messageID);
+            checkMessage->setInt(2, userID);
+
+            std::unique_ptr<sql::ResultSet> message(
+                checkMessage->executeQuery()
+            );
+
+            if (!message->next()) {
+                connection->rollback();
+                return crow::response(404, "Message not found.");
+            }
+
+            receiverID = message->getInt("receiverID");
+
+            // Get attached media files
+            std::unique_ptr<sql::PreparedStatement> getMedia(
+                connection->prepareStatement(
+                    "SELECT mediaURL FROM message_media "
+                    "WHERE messageID = ?"
+                )
+            );
+
+            getMedia->setInt(1, messageID);
+
+            std::unique_ptr<sql::ResultSet> media(
+                getMedia->executeQuery()
+            );
+
+            while (media->next()) {
+                mediaFiles.push_back(
+                    media->getString("mediaURL").asStdString()
+                );
+            }
+
+            // Remove media records
+            std::unique_ptr<sql::PreparedStatement> deleteMedia(
+                connection->prepareStatement(
+                    "DELETE FROM message_media "
+                    "WHERE messageID = ?"
+                )
+            );
+
+            deleteMedia->setInt(1, messageID);
+            deleteMedia->executeUpdate();
+
+            // Mark the message as deleted
+            std::unique_ptr<sql::PreparedStatement> deleteMessage(
+                connection->prepareStatement(
+                    "UPDATE messages "
+                    "SET content = NULL, is_deleted = 1 "
+                    "WHERE messageID = ? AND senderID = ?"
+                )
+            );
+
+            deleteMessage->setInt(1, messageID);
+            deleteMessage->setInt(2, userID);
+            deleteMessage->executeUpdate();
+
+            connection->commit();
+
+        } catch (...) {
+            connection->rollback();
+            throw;
+        }
+
+        // Remove physical media files
+        for (const auto& mediaURL : mediaFiles) {
+            if (!MediaStorage::deleteFile(mediaURL)) {
+                std::cerr << "Could not delete media file: "
+                          << mediaURL << std::endl;
+            }
+        }
+
+        // Notify both users
+        crow::json::wvalue result;
+        result["messageID"] = messageID;
+        result["senderID"] = userID;
+        result["receiverID"] = receiverID;
+        result["content"] = "Message was deleted";
+        result["is_deleted"] = true;
+
+        std::string response = result.dump();
+
+        {
+            std::lock_guard<std::mutex> lock(usersMutex);
+
+            for (int id : {userID, receiverID}) {
+                auto it = connectedUsers.find(id);
+
+                if (it != connectedUsers.end()) {
+                    for (auto* user : it->second) {
+                        user->send_text(response);
+                    }
+                }
+            }
+        }
+
+        return crow::response(200, result);
+
+    } catch (const std::exception& e) {
+        std::cerr << "Message deletion error: "
+                  << e.what() << std::endl;
+
+        return crow::response(500, "Could not delete message.");
+    }
+});
 
 
   
@@ -910,8 +1073,26 @@ index++;
             saveMessage->setString(3, content);
             saveMessage->executeUpdate();
 
+            
+std::unique_ptr<sql::Statement> idStatement(
+    connection->createStatement()
+);
+
+std::unique_ptr<sql::ResultSet> idResult(
+    idStatement->executeQuery(
+        "SELECT LAST_INSERT_ID() AS messageID"
+    )
+);
+
+if (!idResult->next()) {
+    return;
+}
+
+int messageID = idResult->getInt("messageID");
+
             // Prepare the message response
             crow::json::wvalue result;
+            result["messageID"] = messageID;
             result["senderID"] = senderID;
             result["receiverID"] = receiverID;
             result["content"] = content;
