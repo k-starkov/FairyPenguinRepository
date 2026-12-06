@@ -41,6 +41,11 @@ PROGRAMMER: Kristofer Starkov
              Stores the latest hidden message ID without
              permanently deleting messages or media.
 
+ PROGRAMMER: Rishi Kathram
+ 05DEC2026:  Removed the deleted_chats table and old chat
+             deletion functionality. Individual message
+             deletion is retained using is_deleted.
+
 *************************************************************/
 
 CREATE DATABASE IF NOT EXISTS vibenest_db;
@@ -182,20 +187,4 @@ CREATE TABLE `vibenest_db`.`comment_likes` (
         REFERENCES `vibenest_db`.`user_profile` (`userID`) ON DELETE CASCADE,
     CONSTRAINT `fk_comment_likes_comment` FOREIGN KEY (`commentID`) 
         REFERENCES `vibenest_db`.`comments` (`commentID`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE IF NOT EXISTS `vibenest_db`.`deleted_chats` (
-    `userID` INT UNSIGNED NOT NULL,
-    `friendID` INT UNSIGNED NOT NULL,
-    `deleted_through_messageID` INT UNSIGNED NOT NULL DEFAULT 0,
-
-    PRIMARY KEY (`userID`, `friendID`),
-
-    FOREIGN KEY (`userID`)
-        REFERENCES `vibenest_db`.`user_profile` (`userID`)
-        ON DELETE CASCADE,
-
-    FOREIGN KEY (`friendID`)
-        REFERENCES `vibenest_db`.`user_profile` (`userID`)
-        ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
