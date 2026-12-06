@@ -333,9 +333,7 @@ function rememberDeleted(key) {
 function addMessage(data) {
     let key = messageKey(data);
 
-    if (deletedSet().has(key)) {
-        return;
-    }
+    
 
     let inbox = document.getElementById("inbox");
     let sentByMe = data.senderID === currentUserID;
@@ -356,6 +354,7 @@ function addMessage(data) {
 
     let bubble = document.createElement("div");
     bubble.className = BUBBLE + (sentByMe ? BUBBLE_SENT : BUBBLE_RECEIVED);
+    bubble.dataset.messageBubble = "true";
 // Display message text
 if (data.content) {
     let messageText = document.createElement("div");
@@ -385,7 +384,7 @@ if (data.mediaURL) {
 
     bubble.appendChild(image);
 }
-    if (sentByMe) {
+    if (sentByMe && !data.is_deleted) {
         row.classList.add("msg-row-sent");
         bubble.classList.add("my-bubble");
         bubble.title = "Right click for options";
@@ -447,7 +446,40 @@ if (data.mediaURL) {
     stickToBottom = true;
     inbox.scrollTop = inbox.scrollHeight;
 }
+    function updateDeletedMessage(data) {
+    let key = messageKey(data);
 
+    let row = document.querySelector(
+        '#inbox [data-msg-key="' + key + '"]'
+    );
+
+    if (!row) {
+        return;
+    }
+
+    let bubble = row.querySelector("[data-message-bubble]");
+
+    if (!bubble) {
+        return;
+    }
+
+    let newBubble = bubble.cloneNode(false);
+    newBubble.textContent = "Message was deleted";
+    newBubble.removeAttribute("title");
+    newBubble.classList.remove("my-bubble");
+
+    if (data.senderID === currentUserID &&
+        bubble.parentElement.classList.contains("group")) {
+        bubble.parentElement.replaceWith(newBubble);
+    } else {
+        bubble.replaceWith(newBubble);
+    }
+
+    row.dataset.copyText = "";
+    row.dataset.preview = "Message was deleted";
+
+    refreshChatPreview();
+}
 // getting data from the server
 async function loadCurrentUser() {
     try {
@@ -637,9 +669,7 @@ async function findConversations() {
 
             let messages = await response.json();
 
-            if (Array.isArray(messages)) {
-                messages = messages.filter(function(message) { return !deletedSet().has(messageKey(message)); });
-            }
+            
 
             if (!Array.isArray(messages) || messages.length === 0) {
                 return;
@@ -788,6 +818,11 @@ socket.onmessage = function(event) {
     if (!sentByMe && !receivedFromFriend) {
         return;
     }
+
+    if (data.is_deleted) {
+    updateDeletedMessage(data);
+    return;
+}
 
     addMessage(data);
 };
@@ -1129,23 +1164,32 @@ function refreshChatPreview() {
     applyFriendFilter();
 }
 
-document.getElementById("confirmDeleteButton").addEventListener("click", function() {
+document.getElementById("confirmDeleteButton").addEventListener("click", async function() {
     if (pendingDelete) {
-        if (pendingDelete.dataset.msgKey) {
-            rememberDeleted(pendingDelete.dataset.msgKey);
+        let key = pendingDelete.dataset.msgKey;
+
+        if (!key || !key.startsWith("id:")) {
+            alert("Invalid message.");
+            closeDeleteConfirm();
+            return;
         }
 
-        // if this was the only message under a date line, remove that date line too
-        let before = pendingDelete.previousElementSibling;
-        let after = pendingDelete.nextElementSibling;
+        let messageID = key.substring(3);
 
-        if (before && before.dataset.divider && (!after || after.dataset.divider)) {
-            before.remove();
+        try {
+            let response = await fetch(
+                "/api/messages/delete-message/" + messageID,
+                { method: "POST" }
+            );
+
+            if (!response.ok) {
+                alert("Could not delete message.");
+            }
+
+        } catch (error) {
+            console.error(error);
+            alert("Could not delete message.");
         }
-
-        pendingDelete.remove();
-
-        refreshChatPreview();
     }
 
     closeDeleteConfirm();
