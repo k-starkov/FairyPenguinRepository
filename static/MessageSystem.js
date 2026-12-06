@@ -37,6 +37,9 @@ const BUBBLE_RECEIVED =
     "from-[#EEF2F8] to-[#DFE7F3] text-[#111827] dark:from-white/10 dark:to-white/5 dark:text-[#F9FAFB] forest:from-[#F2F0E8] forest:to-[#E7E4D9] forest:text-[#172033] dark:forest:text-[#F0FDF4] dark:forest:from-white/10 dark:forest:to-white/5";
 const BUBBLE_SENT =
     "from-[#7FF3DF] to-[#4FE3CB] text-[#111827] dark:from-[#14B8A6] dark:to-[#0D9488] dark:text-white forest:from-[#A7F3D0] forest:to-[#6EE7B7] forest:text-[#172033] dark:forest:from-[#10B981] dark:forest:to-[#059669] dark:forest:text-white";
+const BUBBLE_DELETED =
+    "px-3 py-2 text-sm italic font-normal " +
+    "text-[#6B7280] dark:text-[#9CA3AF]";
 const MSG_DOTS =
     "absolute -top-3 right-1 z-10 grid place-items-center size-7 rounded-lg border border-[#E5E7EB] bg-white text-lg font-bold leading-none text-[#374151] shadow-sm " +
     "hover:bg-[#F1F5F9] dark:bg-[#1F2937] dark:border-[#374151] dark:text-[#F9FAFB] dark:hover:bg-[#111827] cursor-pointer " +
@@ -353,12 +356,16 @@ function addMessage(data) {
     column.className = MSG_COL + (sentByMe ? MSG_COL_SENT : "");
 
     let bubble = document.createElement("div");
-    bubble.className = BUBBLE + (sentByMe ? BUBBLE_SENT : BUBBLE_RECEIVED);
+    bubble.className = data.is_deleted
+    ? BUBBLE_DELETED
+    : BUBBLE + (sentByMe ? BUBBLE_SENT : BUBBLE_RECEIVED);
     bubble.dataset.messageBubble = "true";
 // Display message text
 if (data.content) {
     let messageText = document.createElement("div");
-    messageText.textContent = data.content;
+    messageText.textContent = data.is_deleted
+    ? "⊘ Message was deleted"
+    : data.content;
     bubble.appendChild(messageText);
 }
 
@@ -464,7 +471,8 @@ if (data.mediaURL) {
     }
 
     let newBubble = bubble.cloneNode(false);
-    newBubble.textContent = "Message was deleted";
+    newBubble.className = BUBBLE_DELETED;
+    newBubble.textContent = "⊘ Message was deleted";
     newBubble.removeAttribute("title");
     newBubble.classList.remove("my-bubble");
 
