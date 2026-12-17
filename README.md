@@ -96,4 +96,4 @@ press `Ctrl + Shift + ~` and it will open a new terminal
 
 Congratulations, now you can work on the project.\
 Feel free to close VS Code and Docker Desktop whenever you're done.\
-Just make sure Docker Desktop open and running the next time you launch the container.
+Just make sure Docker Desktop is open and running the next time you launch the container.
