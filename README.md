@@ -25,8 +25,9 @@ cp .devcontainer/.env.example .devcontainer/.env
 code .
 ```
 
-* *(Optional)* Open `.devcontainer/.env` and set your preferred `DB_PASSWORD` before starting the container:
+* *(Optional)* Open `.devcontainer/.env` and customize your port or database credentials before starting the container:
   ```env
+  PORT=18080
   DB_URL=tcp://db:3306
   DB_USER=root
   DB_PASSWORD=your_local_password
@@ -74,7 +75,7 @@ press `Ctrl + Shift + ~` and it will open a new terminal
    ```bash
    ./build/VibeNestBackend
    ```
-3. Open your browser and navigate to: [http://localhost:18080](http://localhost:18080)
+3. Open your browser and navigate to: [http://localhost:18080](http://localhost:18080) *(or the custom `PORT` configured in your environment—for example, `PORT=80` when deploying to a cloud server like AWS EC2)*.
 
 ---
 
