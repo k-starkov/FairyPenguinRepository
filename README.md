@@ -1,32 +1,38 @@
 This README.md provides context on how to set up your development container.
 
 **STEP 1: Install Docker Desktop**
-* Install Docker Desktop for your operating system.
+* Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) for your operating system.
   * *Note: This may take a few minutes as the boost library is fairly large.*
 * Make sure that Docker Desktop is open and running on your machine.
-  * You may have to enable WSL in your Docker Desktop settings.
-  * Go to settings,
-    * Scroll down to **Choose how to run Docker containers.**
-    * Make sure **WLS2** is selected.
-  * Go to **Resources** on the __Left__, side panel.
-    * Click **WSL Integration**,
-    * *Enable Integration with my default distro* and turn on **Ubuntu**.
+* **Windows Users Only (WSL 2 Setup):**
+  * Go to **Settings > General** and make sure **Use the WSL 2 based engine** is selected.
+  * Go to **Settings > Resources > WSL Integration**, enable *Integration with my default distro*, and turn on **Ubuntu**.
+* **macOS & Linux Users:** No WSL configuration is required—just open Docker Desktop.
 
-* Before moving on to the next step, make sure at the bottom left of the\
-  Docker Desktop window, it says **Engine running**
+* Before moving on to the next step, make sure the bottom-left corner of the Docker Desktop window says **Engine running**.
   * You don't have to do anything else, other than keep it open.
 
 **STEP 2: Install VS Code Extension**
 * Install the VS Code Extension: **`Dev Containers`** (published by Microsoft).
 
-**STEP 3: Clone the Repository**
-* Clone the repository and open it in VS Code:
+**STEP 3: Clone the Repository & Configure Environment Variables**
+* Clone the repository, set up your local `.env` file, and open the project in VS Code:
 
 ```bash
 git clone https://github.com/k-starkov/FairyPenguinRepository.git
 cd FairyPenguinRepository
+cp .devcontainer/.env.example .devcontainer/.env
 code .
 ```
+
+* *(Optional)* Open `.devcontainer/.env` and set your preferred `DB_PASSWORD` before starting the container:
+  ```env
+  DB_URL=tcp://db:3306
+  DB_USER=root
+  DB_PASSWORD=your_local_password
+  DB_NAME=vibenest_db
+  ```
+  * *Note: Never commit `.devcontainer/.env` to version control (it is already ignored in `.gitignore`).*
     
 **STEP 4: Open in Container**
 * As soon as the folder opens, VS Code will prompt you with a notification:
@@ -39,7 +45,9 @@ code .
 > [!NOTE]
 > If you miss the pop-up notification,\
 > press `Ctrl + Shift + P` (`Cmd + Shift + P` on Mac).\
-> Type: **Dev Containers: Reopen in Container**, and press **Enter**.
+> Type: **Dev Containers: Reopen in Container**, and press **Enter**
+> (or click **Terminal > New Terminal**) to open one..
+
 
 **This may take 5-10+ minutes depending on your internet connection.**
 * *You only have to do this for the initial container setup.*\
@@ -55,15 +63,14 @@ vscode ➜ /workspace/backend (main) $
 press `Ctrl + Shift + ~` and it will open a new terminal
 
 ---
+**Building & Running the Crow Backend**
 
-**Testing the Crow "Hello World" SimpleApp**
-
-1. Run the following command from **/backend** to build the project:
+1. Run the following command from **/workspace** to build the project:
    ```bash
    cmake -B build && cmake --build build
    ```
    * Ignore the `CMP0167` warning
-2. After it successfully compiles the small Crow *"hello world"* app, execute the backend binary:
+2. After it successfully compiles, execute the backend binary:
    ```bash
    ./build/VibeNestBackend
    ```
@@ -73,18 +80,20 @@ press `Ctrl + Shift + ~` and it will open a new terminal
 
 **Testing MySQL**
 
-1. Log into the MySQL instance via the command line:
+1. From inside your VS Code Dev Container terminal, log into the MySQL container using the service host `db`:
    ```bash
-   mysql -h 127.0.0.1 -u root -p
+   mysql -h db -u root -p
    ```
-2. Enter the password when prompted. 
-   * *Note: The password is explicitly defined inside your `docker-compose.yml` file.*
+
+2. Enter the `DB_PASSWORD` you configured in `.devcontainer/.env` when prompted. 
+
 3. To view the existing databases, run:
    ```sql
    SHOW DATABASES;
    ```
 
+4. *(Optional)* If you want to connect from a desktop GUI like **MySQL Workbench** or **DBeaver** on your host machine, connect to `127.0.0.1` on port `3307`.
+
 Congratulations, now you can work on the project.\
-Feel free to close out of VS Code, followed by Docker Desktop, freely.\
-In order to work in this container, ensure that you have\
-Docker Desktop open and running.
+Feel free to close VS Code and Docker Desktop whenever you're done.\
+Just make sure Docker Desktop is open and running the next time you launch the container.
