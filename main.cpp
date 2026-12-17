@@ -139,5 +139,9 @@ int main() {
     app.register_blueprint(friendshipBlueprint);
     MessageController::registerRoutes(app);
 
-    app.bindaddr("0.0.0.0").port(18080).multithreaded().run();
+    const char* portEnv = std::getenv("PORT");
+    uint16_t port = (portEnv != nullptr) ? static_cast<uint16_t>(std::stoi(portEnv)) : 18080;
+
+    app.bindaddr("0.0.0.0").port(port).multithreaded().run();
+
 }
