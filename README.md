@@ -1,3 +1,26 @@
+# VibeNest — Full-Stack Social Media Web Application
+
+**VibeNest** is a full-stack social networking web application engineered with a multithreaded **C++ (CrowCpp)** backend, a relational **MySQL 8.0** database, and a responsive **HTML / Tailwind CSS / JavaScript** frontend. Built in a containerized Linux development environment and deployed on AWS EC2, VibeNest supports user authentication, social feeds, media uploads, friend networks, and direct messaging.
+
+### Key Features
+* **User Authentication & Profiles:** Secure account registration, login sessions, and customizable user profiles with profile picture uploads and color themes.
+* **Social Feed & Engagement:** Create text and multimedia posts (`PNG`, `JPEG`, `MP4`), interact via post likes and comments, and like individual comments.
+* **Friendships & Direct Messaging:** Send, accept, or block friend requests using a normalized relational graph (`friendships`), and exchange direct text and media messages with read-status tracking and soft deletion.
+* **Modular C++ REST Architecture:** Organized into distinct Crow Blueprints (`AuthRoutes`, `ProfileRoutes`, `PostRoutes`, `CommentRoutes`, `MediaRoutes`, `FriendshipRoutes`, and `MessageController`) with RAII-managed MySQL connections (`std::unique_ptr`).
+* **Containerized & Cloud-Ready:** Standardized team onboarding using Docker Compose and VS Code Dev Containers (Ubuntu + Boost + CMake + MySQL 8.0), configured via environment variables for seamless local-to-AWS EC2 deployment.
+
+### Project Architecture
+* **Routing & Controllers (`routes/`, `MessageController`):** Modular Crow Blueprints handling HTTP requests, REST endpoints, and Mustache template rendering.
+* **Domain Models & Database (`models/`, `database/`):** Encapsulates business logic and SQL persistence using RAII-managed MySQL connections (`std::unique_ptr`) across a 9-table normalized schema.
+* **Authentication & Media Storage (`auth/`, `storage/`, `profile_pictures/`, `uploads/`):** Manages user session security, and local binary media storage for profile avatars and post/message attachments.
+* **Frontend (`templates/`, `static/`):** Responsive UI built with HTML5, Tailwind CSS, and vanilla JavaScript.
+
+### Tech Stack
+* **Backend:** C++17, Crow Web Framework, Boost, MySQL Connector/C++, CMake
+* **Database:** MySQL 8.0 (9-table normalized InnoDB schema with foreign key cascades & composite indexing)
+* **Frontend:** HTML5, Tailwind CSS, JavaScript, Mustache Templates
+* **DevOps & Infrastructure:** Docker, Docker Compose, VS Code Dev Containers, AWS EC2, Git
+---
 This README.md provides context on how to set up your development container.
 
 **STEP 1: Install Docker Desktop**
@@ -47,7 +70,6 @@ code .
 > If you miss the pop-up notification,\
 > press `Ctrl + Shift + P` (`Cmd + Shift + P` on Mac).\
 > Type: **Dev Containers: Reopen in Container**, and press **Enter**
-> (or click **Terminal > New Terminal**) to open one..
 
 
 **This may take 5-10+ minutes depending on your internet connection.**
@@ -58,10 +80,9 @@ code .
 
 Once loaded, your terminal prompt should change to:
 ```bash
-vscode ➜ /workspace/backend (main) $ 
+vscode ➜ /workspace (main) $ 
 ```
-\If it doesn't automatically load your Ubuntu terminal\
-press `Ctrl + Shift + ~` and it will open a new terminal
+If it doesn't automatically load your Ubuntu terminal press `Ctrl + Shift + ~` and it will open a new terminal (or click **Terminal > New Terminal**) to open one..
 
 ---
 **Building & Running the Crow Backend**
@@ -81,19 +102,23 @@ press `Ctrl + Shift + ~` and it will open a new terminal
 
 **Testing MySQL**
 
-1. From inside your VS Code Dev Container terminal, log into the MySQL container using the service host `db`:
+1. From inside your VS Code Dev Container terminal, initialize the database tables using `schema.sql`:
    ```bash
-   mysql -h db -u root -p
+    mysql -h db -u root -p < database/schema.sql
+   ```
+2. Log into the MySQL instance via the command line:
+   ```bash
+    mysql -h db -u root -p
    ```
 
-2. Enter the `DB_PASSWORD` you configured in `.devcontainer/.env` when prompted. 
+3. Enter the `DB_PASSWORD` you configured in `.devcontainer/.env` when prompted. 
 
-3. To view the existing databases, run:
+4. To view the existing databases, run:
    ```sql
    SHOW DATABASES;
    ```
 
-4. *(Optional)* If you want to connect from a desktop GUI like **MySQL Workbench** or **DBeaver** on your host machine, connect to `127.0.0.1` on port `3307`.
+5. *(Optional)* If you want to connect from a desktop GUI like **MySQL Workbench** or **DBeaver** on your host machine, connect to `127.0.0.1` on port `3307`.
 
 Congratulations, now you can work on the project.\
 Feel free to close VS Code and Docker Desktop whenever you're done.\
